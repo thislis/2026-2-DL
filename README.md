@@ -21,4 +21,5 @@
 | 버전 | 문서 |
 |---|---|
 | PoC | [실행 가이드](docs/PoC/run-guide.md) · [구현 계획과 모델 구조](docs/PoC/implementation-plan.md) |
-| 후속 버전 | [실행 및 산출물 계획](docs/next-version/execution-plan.md) |
+| Spotify 후속 설계 | [실행 및 산출물 계획](docs/next-version/execution-plan.md) |
+| FMA 오디오·XAI 버전 (개발 중) | [실행 가이드](docs/next-version/fma-run-guide.md) · [구현 현황](docs/next-version/implementation-status.md) · [모델·설명·GUI 구현 계획](docs/next-version/fma-audio-xai-implementation-plan.md) · [연구 설계 원안](docs/next-version/FMA_Music_Popularity_Implementation_Plan_KO.md) |

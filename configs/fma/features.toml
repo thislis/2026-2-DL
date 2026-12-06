@@ -1,0 +1,12 @@
+sample_rate = 22050
+duration_sec = 30.0
+min_duration_sec = 29.0
+max_duration_sec = 600.0
+max_upload_bytes = 104857600
+n_fft = 2048
+hop_length = 512
+n_mels = 128
+fmin = 0.0
+fmax = 11025.0
+log_floor = 1e-10
+res_type = "soxr_hq"

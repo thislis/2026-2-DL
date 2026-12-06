@@ -1,0 +1,3 @@
+kind = "genre-mean"
+include_genre = true
+shrinkage = 20.0

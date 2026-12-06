@@ -1,0 +1,116 @@
+"""Portable, non-executable analysis reports with raw numeric arrays."""
+
+import base64
+import csv
+import html
+import io
+import json
+from pathlib import Path
+import zipfile
+
+import numpy as np
+
+from music_popularity.artifacts import new_directory
+from .bundle import json_value
+
+
+def _encode_json(value):
+    return (json.dumps(json_value(value), ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+
+
+def _figure(method, result):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    values = np.asarray(result.get("values", []))
+    if not values.size:
+        return None
+    figure = Figure(figsize=(10, 4), constrained_layout=True)
+    FigureCanvasAgg(figure)
+    ax = figure.subplots()
+    if values.ndim == 1:
+        names = result.get("feature_names", result.get("group_names", [str(i) for i in range(len(values))]))
+        order = np.argsort(np.abs(values))[-20:]
+        ax.barh(np.arange(len(order)), values[order], color=np.where(values[order] >= 0, "#b9363c", "#315ea8"))
+        ax.set_yticks(np.arange(len(order)), [names[i] for i in order], fontsize=7)
+        ax.axvline(0, color="#555", linewidth=.7)
+        ax.set_xlabel("Contribution to predicted log1p(listens)")
+    elif values.ndim == 2:
+        if method == "ig":
+            bound = max(float(np.max(np.abs(values))), 1e-12)
+            artist = ax.imshow(values, origin="lower", aspect="auto", cmap="RdBu_r", vmin=-bound, vmax=bound)
+        else:
+            artist = ax.imshow(values, origin="lower", aspect="auto", cmap="magma", vmin=0)
+        ax.set_xlabel("Clip frame (see arrays for numeric attribution)")
+        ax.set_ylabel("Mel bin")
+        figure.colorbar(artist, ax=ax)
+    else:
+        return None
+    ax.set_title(method)
+    out = io.BytesIO()
+    figure.savefig(out, format="png", dpi=120)
+    return out.getvalue()
+
+
+def export_report(prediction, explanations=None, output=None):
+    """Return a ZIP; optionally atomically publish its files to a new directory."""
+    explanations = explanations or {"methods": {}}
+    files = {"prediction.json": _encode_json(prediction)}
+    compact = {key: value for key, value in explanations.items() if key != "methods"}
+    compact["methods"] = {}
+    arrays = {}
+    sections = []
+    rows = []
+    for method, result in explanations.get("methods", {}).items():
+        metadata = {}
+        for key, value in result.items():
+            if isinstance(value, np.ndarray):
+                array_name = f"{method}_{key}"
+                arrays[array_name] = value
+                metadata[key] = {"array": array_name, "shape": list(value.shape)}
+            else:
+                metadata[key] = value
+        compact["methods"][method] = metadata
+        sections.append(f"<h2>{html.escape(method)}</h2><pre>{html.escape(_encode_json(metadata).decode())}</pre>")
+        if result.get("status") != "completed":
+            continue
+        values = np.asarray(result.get("values", []))
+        if values.ndim == 1:
+            names = result.get("feature_names", result.get("group_names", [str(i) for i in range(len(values))]))
+            rows.extend((method, name, float(value)) for name, value in zip(names, values))
+        image = _figure(method, result)
+        if image:
+            files[f"figures/{method}.png"] = image
+            encoded = base64.b64encode(image).decode("ascii")
+            sections.append(f'<img alt="{html.escape(method)}" src="data:image/png;base64,{encoded}">')
+    if arrays:
+        buffer = io.BytesIO()
+        np.savez_compressed(buffer, **arrays)
+        files["explanations/arrays.npz"] = buffer.getvalue()
+    table = io.StringIO(newline="")
+    writer = csv.writer(table)
+    writer.writerow(["method", "feature", "contribution_log_listens"])
+    writer.writerows(rows)
+    files["explanations/feature-contributions.csv"] = table.getvalue().encode("utf-8-sig")
+    files["explanations/manifest.json"] = _encode_json(compact)
+    document = ('<!doctype html><html lang="ko"><meta charset="utf-8"><title>FMA 분석 보고서</title>'
+                '<style>body{max-width:1100px;margin:35px auto;font:16px/1.6 sans-serif;padding:0 20px}'
+                'pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f8;padding:16px}'
+                'img{max-width:100%}</style><h1>FMA 음악 예측·설명</h1>'
+                '<p>수집 시점의 관측 청취 카운터에 대한 모델 예측입니다. 실제 음악 수정의 인과 효과가 아닙니다. '
+                '조건부 SHAP과 오디오 IG를 합쳐 전체 예측 분해로 해석하지 않습니다.</p>'
+                '<h2>예측·입력 기록</h2><pre>' + html.escape(_encode_json(prediction).decode()) + '</pre>'
+                + ''.join(sections) + '</html>')
+    files["report.html"] = document.encode("utf-8")
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as target:
+        for name, data in files.items():
+            target.writestr(name, data)
+    zipped = archive.getvalue()
+    if output is not None:
+        with new_directory(Path(output)) as out:
+            for name, data in files.items():
+                path = out / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            (out / "report.zip").write_bytes(zipped)
+    return zipped

@@ -1,5 +1,7 @@
 # 후속 버전 실행 계획
 
+이 문서는 **Spotify 표 형식 데이터 버전의 설계안**이다. FMA 오디오·음향 통계 결합과 SHAP·Grad-CAM·IG, GUI 추론은 [FMA 구현 계획](fma-audio-xai-implementation-plan.md)과 [실행 가이드 초안](fma-run-guide.md)을 따른다. 아래의 Spotify 타깃과 분할 규칙은 FMA 버전에 적용하지 않는다.
+
 다음은 모델 비교와 조언 카드 생성을 위한 설계안이다. 명령과 경로는 해당 기능을 구현할 때 적용한다. 현재 실행할 수 있는 명령은 PoC 가이드에 있다. [PoC 실행 가이드](../PoC/run-guide.md)
 
 ## 예정 디렉터리 구조

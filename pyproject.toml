@@ -4,6 +4,31 @@ version = "0.1.0"
 requires-python = ">=3.11,<3.13"
 dependencies = ["scikit-learn>=1.5,<2", "pandas>=2.2,<3", "joblib>=1.4"]
 
+[project.optional-dependencies]
+fma = [
+  "numpy>=1.26,<3", "scipy>=1.13,<2", "torch==2.14.1",
+  "librosa>=0.11,<0.12", "soundfile>=0.13,<0.14", "pyarrow>=18,<24",
+  "lightgbm>=4.5,<5", "shap>=0.48,<0.51", "captum>=0.8,<0.9",
+  "matplotlib>=3.9,<4",
+]
+gui = ["streamlit>=1.45,<2", "plotly>=6,<7"]
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'win32' or sys_platform == 'linux'" },
+  { index = "pytorch-cpu", marker = "sys_platform != 'win32' and sys_platform != 'linux'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [dependency-groups]
 dev = ["pytest>=8,<10"]
 

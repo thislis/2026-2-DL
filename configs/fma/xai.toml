@@ -1,0 +1,7 @@
+ig_steps = 64
+ig_max_steps = 256
+internal_batch_size = 4
+baseline = "silence"
+permutations = 32
+seed = 42
+max_tracks = 12
