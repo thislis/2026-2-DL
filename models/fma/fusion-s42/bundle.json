@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "model_id": "fma-full-v1-fusion-s42",
+  "kind": "fusion",
+  "weights": "model.pt",
+  "target": "log1p_listens",
+  "input_features": 148,
+  "supported_methods": [
+    "group-shap",
+    "gradcam",
+    "ig"
+  ],
+  "upload_supported": true,
+  "files": {
+    "environment.json": "856ac1035dbff61a0c6539262bfdebd4a4376218a9b4220ff1af2c115c12749b",
+    "feature_schema.json": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+    "genre_vocab.json": "9d2db82b677574d9b392cfec6a39e14dd62b358ce8a2fd9e87903730c4b51726",
+    "metadata.json": "93ef9484195ada929fb9aa31477673c9a52920fd92329b2294b015b0c528c43c",
+    "model.pt": "e2572badf1a14778ab192f8196e71d877c0fd35738431d1477f4313fb23bb0dd",
+    "model_card.md": "17fafb0091a6c9fe4e7da4beb99212c4ed7692cc2b252af7c8fe582df622129a",
+    "model_config.json": "5acac9c47e8e44a297e15d964fdfc70ceac4386c044b917d5084326fc468fa06",
+    "preprocess.json": "ba3149b12f10ca6a0e80c69346cdacb22d4a508364aebfbf67818661edc1a0bf",
+    "smoke_expected.json": "79f17e95d133abbba9e3ee8fd3fcefdd96d7c019c66e337cf3affb1c8050b91d",
+    "smoke_input.npz": "5063c095bda8bff55135f368e3d414cca489cb8cacd616974018a2d43cec6c91",
+    "stats.npz": "82c84b582a220d9ed5ed18a16f566f1b5d78b2b8a392e4cfdef0d2b3985a7a77",
+    "xai/background.npz": "e0f2c0835cc7b2c6d7d0b753f1177ccc1949172bbf4db6f0776d7f39fe787d75",
+    "xai/config.json": "f07174435328c463e38248d2308aec5754ddcb0016f1f69f20b25e714ae2d713"
+  }
+}

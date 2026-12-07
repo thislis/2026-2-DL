@@ -183,7 +183,10 @@ runs/inference/<request-id>/
 
 ## 6. 로컬 GUI 실행과 확인
 
+저장소에 [FMA 대표 모델](../../models/fma/fusion-s42/model_card.md)이 포함되어 있다. FMA Medium 학습곡 18,002곡으로 학습한 seed 42 결합 모델이며, 가중치와 전처리·설명 자원을 합쳐 약 3.51 MB다. 새로 복제한 환경에서는 프로젝트 루트에서 다음 두 명령을 실행하면 개인 음원을 업로드해 예측과 설명을 확인할 수 있다. 평가곡 목록과 인기 순위 비교에는 로컬 FMA 데이터가 필요하다.
+
 ```powershell
+uv sync --locked --python 3.11 --extra fma --extra gui
 uv run streamlit run apps/fma_gui.py --server.address 127.0.0.1 -- --config configs/fma/gui.toml
 ```
 

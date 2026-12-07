@@ -1,6 +1,6 @@
 # 학습 후 export한 모델 묶음 경로를 등록하세요.
 # 예: bundles = ["runs/fma-lgbm-s42/bundle", "runs/fma-fusion-s42/bundle"]
-bundles = ["runs/fma-full-v1-fusion-s42/bundle", "runs/fma-demo-rf/bundle", "runs/fma-demo-fusion/bundle"]
+bundles = ["models/fma/fusion-s42", "runs/fma-demo-rf/bundle", "runs/fma-demo-fusion/bundle"]
 device = "cpu"
 max_upload_mib = 100
 job_timeout_seconds = 600

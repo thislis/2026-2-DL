@@ -12,6 +12,7 @@
 | `pyproject.toml`, `uv.lock` | 패키지 정의와 의존성 버전 |
 | `data/raw/`, `data/processed/<dataset-id>/` | 원본 데이터와 데이터셋별 전처리 결과 |
 | `runs/<run-id>/` | 실험별 모델과 평가 결과 |
+| [models/fma/fusion-s42/](models/fma/fusion-s42/) | 음원 업로드 추론에 사용하는 FMA 대표 모델 |
 | `docs/<버전>/` | 해당 버전의 구현 계획, 실행 가이드, 모델 설명 |
 
 코드·설정·잠금 파일은 Git으로 관리한다. 원본 및 가공 데이터, 실험 결과, 가상 환경은 로컬에 보관한다. 저장소 작업 규칙과 변경 내역은 [기여 지침](AGENTS.md)과 [작업 기록](docs/history.md)에서 확인할 수 있다.
