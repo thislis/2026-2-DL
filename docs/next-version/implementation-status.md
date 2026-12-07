@@ -30,7 +30,7 @@
 - 실제 Medium 25,000곡의 전체 QA를 완료해 22,433곡(training 18,002 / validation 2,189 / test 2,242)을 확정했다. 장르·타깃·제외 사유를 기록하고 중복 및 알려진 artist/album의 split 간 겹침이 0임을 확인했다.
 - 정제 manifest에서 seed 42로 선정한 1,000곡(training 800 / validation 100 / test 100)의 T148·Mel을 99.71초에 추출하고 모든 산출물 hash·train 통계·실음원 온라인 입력 일치를 검증했다. CPU/GPU 연산 15개 조합과 FT·CNN·결합 모델의 실제 pilot 학습 5개 실행으로 시간·RAM·VRAM을 측정했다. [데이터 분포·비용·후속 설정](fma-qa-pilot-results.md)을 참고한다.
 
-**합성 데이터 검증과 실제 1,000곡 pilot은 동작·실행 비용을 확인한 것이다. 최종 FMA 성능·추론 품질·일반화를 입증하지 않는다.** 전체 정제 데이터 학습·튜닝·3 seeds·test 비교는 아직 수행하지 않았으며 특정 R²나 결합 모델의 우승을 주장하지 않는다.
+**합성 데이터 검증과 실제 1,000곡 pilot은 동작·실행 비용을 확인한 것이다. 최종 FMA 성능·추론 품질·일반화를 입증하지 않는다.** 전체 데이터의 최종 성능은 별도 모델 비교 보고서에 기록했다.
 
 ## 설계와 달라진 초기 구현
 
@@ -52,9 +52,9 @@ FT 방식의 근거는 [저자 저장소](https://github.com/yandex-research/rtd
 
 2026-12-07 로컬 Edge에서 FMA validation 곡 `001893.mp3`를 업로드하고 `fma-full-v1-fusion-s42`를 CPU로 실행했다. 장르 미상 입력에서 예상 재생 수 1,169회, 유효 음원 29.98초, 오디오 플레이어와 Grad-CAM 오버레이 표시까지 확인했다.
 
+전체 22,433곡의 특성 추출과 3개 seed 모델 비교, T518 기준 실험, 대표곡 설명 집계를 완료했다. [모델 비교 요약 HTML](fma-model-comparison.html) · [모델 비교 상세 결과](fma-full-model-results.md) · [설명 분석 결과](fma-explanation-results.md)
+
 ## 다음 실험과 남은 기능
 
-1. 확정한 22,433곡 전체의 T148·Mel을 추출하고 전체 training 통계를 fit한다. 동일 cohort의 주요 모델·장르 ablation을 튜닝하고 설정을 고정한 뒤 3 seeds와 test 비교를 실행한다.
-2. 공식 T518 LightGBM 보조 기준, seed/baseline/steps 설명 안정성의 일괄 집계, 최종 대표 사례 선택을 추가한다.
 
 가상 EQ/gain 편집, 사전학습 AST/MERT, 자동 장르 분류, 외부 공개 배포는 선택 확장이며 이번 첫 구현에 포함되지 않았다.
