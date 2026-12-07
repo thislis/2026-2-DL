@@ -195,10 +195,15 @@ def _settings(config):
     if settings.get("kind") not in NEURAL_KINDS | {"rf", "lightgbm", "mean", "genre-mean"}:
         raise ValueError("Unsupported FMA model kind")
     training = dict(TRAINING_DEFAULTS)
-    supplied = settings.pop("training", {})
+    supplied = dict(settings.pop("training", {}))
+    loss_name = supplied.pop("loss", "log_mse")
+    if loss_name not in ("log_mse", "count_mae") or (loss_name == "count_mae" and settings["kind"] not in NEURAL_KINDS):
+        raise ValueError("count_mae is supported for neural regressors; default loss is log_mse")
     if set(supplied) - set(training):
         raise ValueError(f"Unknown training settings: {sorted(set(supplied) - set(training))}")
     training.update(supplied)
+    if loss_name == "count_mae":
+        training["loss"] = loss_name
     settings.setdefault("include_genre", settings.pop("use_genre", True))
     settings.setdefault("n_features", 148)
     if settings["n_features"] != 148:
@@ -312,6 +317,17 @@ def _write_epoch_checkpoint(path, state):
         temporary.unlink(missing_ok=True)
 
 
+def regression_loss(prediction, target, loss_name, count_scale=1.0):
+    import torch
+    if loss_name == "log_mse":
+        return torch.nn.functional.mse_loss(prediction, target)
+    if loss_name == "count_mae":
+        # A constant train-only scale preserves the MAE optimum. An unclipped
+        # inverse keeps the gradient for initially negative log predictions.
+        return torch.nn.functional.l1_loss(prediction.expm1(), target.expm1()) / count_scale
+    raise ValueError(f"Unknown regression loss: {loss_name}")
+
+
 def _fit_neural(config, settings, data, train_indices, valid_indices, genres, seed, device,
                 init_ft_run, init_cnn_run, checkpoint=None):
     import torch
@@ -356,6 +372,9 @@ def _fit_neural(config, settings, data, train_indices, valid_indices, genres, se
                         batch_size=settings["batch_size"], shuffle=True, generator=generator,
                         num_workers=settings["num_workers"])
     best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
+    loss_name = settings.get("loss", "log_mse")
+    count_scale = max(1.0, np.expm1(data.targets[train_indices].astype(np.float64)).mean()) if loss_name == "count_mae" else 1.0
+    train_column = "train_count_mae_scaled" if loss_name == "count_mae" else "train_mse_log"
     history = []
     if checkpoint is not None:
         marker = data.path / "features-complete.json"
@@ -399,7 +418,7 @@ def _fit_neural(config, settings, data, train_indices, valid_indices, genres, se
             target = target.to(device)
             if prediction.shape != target.shape:
                 raise ValueError("Model and target shapes must both be [B]")
-            loss = torch.nn.functional.mse_loss(prediction, target)
+            loss = regression_loss(prediction, target, loss_name, count_scale)
             if not torch.isfinite(loss):
                 raise ValueError("Nonfinite training loss")
             loss.backward()
@@ -411,10 +430,10 @@ def _fit_neural(config, settings, data, train_indices, valid_indices, genres, se
         valid_loss = float(np.mean((predictions - data.targets[valid_indices]) ** 2))
         if not np.isfinite(valid_loss):
             raise ValueError("Nonfinite validation loss")
-        history.append({"epoch": epoch, "train_mse_log": total / count,
+        history.append({"epoch": epoch, train_column: total / count,
                         "validation_rmse_log": valid_loss ** 0.5, "encoders_frozen": frozen,
                         "seconds": time.perf_counter() - started})
-        print(f"epoch {epoch}: train_mse_log={total/count:.5f}, validation_rmse_log={valid_loss**0.5:.5f}")
+        print(f"epoch {epoch}: {train_column}={total/count:.5f}, validation_rmse_log={valid_loss**0.5:.5f}", flush=True)
         if valid_loss < best_loss:
             best_loss, best_epoch, stale = valid_loss, epoch, 0
             best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
@@ -512,7 +531,8 @@ def train(config, dataset, run, seed=42, device="cpu", init_ft_run=None, init_cn
         write_json(out / "metadata.json", metadata)
         write_json(out / "metrics-validation.json", metrics)
         prediction_frame(data.manifest.iloc[valid_indices], predictions).to_csv(out / "predictions-validation.csv", index=False)
-        pd.DataFrame(history, columns=["epoch", "train_mse_log", "validation_rmse_log", "encoders_frozen", "seconds"]).to_csv(out / "history.csv", index=False)
+        train_column = "train_count_mae_scaled" if fit_settings.get("loss") == "count_mae" else "train_mse_log"
+        pd.DataFrame(history, columns=["epoch", train_column, "validation_rmse_log", "encoders_frozen", "seconds"]).to_csv(out / "history.csv", index=False)
         if settings["kind"] in NEURAL_KINDS:
             import torch
             torch.save({key: value.detach().cpu() for key, value in model.state_dict().items()}, out / "model.pt")

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMA 인기 예측 최종 보고서 · 재생 수와 9등급 비교</title>
+<style>
+:root{color-scheme:light;--paper:#fafbf8;--ink:#18342e;--muted:#475c55;--green:#08644d;--rule:#d6e1d9;--tint:#eaf2ec;--sand:#f4eee2;--warm:#80552c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.58 Inter,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:1000px;margin:auto;padding:40px 28px 30px}
+h1,h2,h3,p,dl,dd,figure{margin:0}h1{font-size:clamp(28px,4vw,40px);line-height:1.2;letter-spacing:-.055em;margin:5px 0 9px}h2{font-size:21px;line-height:1.35;letter-spacing:-.035em;margin:0 0 9px}h3{font-size:17px;margin-bottom:7px}
+header small,summary,a{color:var(--green)}header small,summary{font-weight:700}header p,.note,footer{color:var(--muted)}header p,.note{font-size:14px}.lead{margin-top:16px;max-width:58em}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 27px;padding:17px 0;background:var(--tint);border-radius:10px}
+.summary div{padding:0 21px}.summary div+div{border-left:1px solid #c8d9cd}.summary dt{font-size:13px;font-weight:650}.summary strong{display:block;color:var(--green);font-size:clamp(22px,3vw,30px);line-height:1.4;font-variant-numeric:tabular-nums}.summary dd{font-size:13px;color:var(--muted)}
+section+section{margin-top:27px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:8px 10px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}th:first-child{text-align:left}thead th{font-size:12px;color:var(--muted);border-top:1px solid var(--rule)}
+tbody th{font-weight:600}.selected{background:#e9f2ec}.selected th,.selected td:first-of-type{color:var(--green);font-weight:750}.note{margin-top:8px;line-height:1.5}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:12px}.comparison article{border-top:2px solid #89af9d;padding:12px 0 4px}.comparison article:first-child{border-color:#b7ac97}.comparison p{font-size:14px;margin:7px 0}.call{margin-top:13px;border-left:3px solid var(--green);background:var(--tint);padding:12px 15px;font-size:15px}
+.distribution{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:25px;align-items:center}
+.chart{display:flex;height:114px;align-items:end;gap:7px}.pair{flex:1;text-align:center;min-width:0}.bars{height:91px;display:flex;align-items:end;justify-content:center;gap:2px;border-bottom:1px solid var(--rule)}
+.bars i,.bars b{display:block;width:min(30%,15px);height:var(--height);background:#b2c3b9}.bars b{background:var(--green)}.pair span,.legend{font-size:12px;color:var(--muted)}.legend{display:flex;gap:14px;margin-bottom:4px}.legend span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;background:#b2c3b9}.legend span+span:before{background:var(--green)}
+.caution{background:var(--sand);padding:13px 16px;border-left:3px solid #ab865b;font-size:14px}.caution strong{color:var(--warm)}
+details{margin:10px 0;padding:9px 13px;border:1px solid var(--rule);border-radius:6px}summary{cursor:pointer;font-size:14px}details p,details table{font-size:13px;margin-top:9px}
+footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--rule);font-size:13px}footer a{display:inline-block;margin-right:12px}
+a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(max-width:650px){main{padding:24px 15px}body{font-size:15px}.summary div{padding:0 9px}.summary dt,.summary dd{font-size:12px}.comparison,.distribution{grid-template-columns:1fr;gap:8px}.chart{gap:3px}td,th{padding:6px 8px}}
+@media(max-width:410px){.summary{grid-template-columns:1fr;padding:4px 13px;gap:0}.summary div{padding:6px 0}.summary div+div{border-left:0;border-top:1px solid var(--rule)}.summary dd strong{display:inline;margin-right:7px;font-size:21px}}
+@media print{@page{margin:12mm}body{background:white}main{max-width:none;padding:0}tr,article,figure,.call,.summary{break-inside:avoid}.scroll{overflow:visible}footer{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>FMA Medium · 최종 실험 보고서</small>
+<h1>재생 수와 인기 등급, 무엇을 예측할까?</h1>
+<p>공식 분할 · 학습 18,002곡 · 검증 2,189곡 · 테스트 2,242곡 · 학습 seed 42 / 2026 / 3407</p>
+</header>
+<p class="lead"><strong>음원 분석 GUI에는 9등급 모델을 추천한다.</strong> 곡이 FMA 카탈로그에서 어느 구간에 속할지 보여주고, 그 판단에 기여한 구간을 들려주기 좋다. 반면 최상위 흥행곡을 선별하는 용도로는 두 방식 모두 근거가 부족했다.</p>
+<dl class="summary">
+<div><dt>등급 모델 A · 테스트 평균 오차</dt><dd><strong>1.394등급</strong>직전 MAPE 회귀는 1.822등급</dd></div>
+<div><dt>등급 모델 A · 상위 10% 재현율</dt><dd><strong>19.85%</strong>실제 인기 상위 225곡 기준</dd></div>
+<div><dt>대표 모델 · 최고 등급 적중</dt><dd><strong>0 / 95곡</strong>실제 9등급 중 9등급으로 맞힌 곡</dd></div>
+</dl>
+
+<section aria-labelledby="scores">
+<h2 id="scores">같은 테스트곡에서 비교한 성능</h2>
+<div class="scroll" role="region" aria-labelledby="scores" tabindex="0"><table>
+<thead><tr><th scope="col">모델</th><th scope="col">평균 등급 오차 ↓</th><th scope="col">macro-F1 ↑</th><th scope="col">±1등급 적중 ↑</th><th scope="col">상위 10% 재현율 ↑</th></tr></thead>
+<tbody>
+<tr><th scope="row">항상 5등급</th><td>1.447</td><td>0.040</td><td>59.37%</td><td>5.78%</td></tr>
+<tr><th scope="row">초기 GUI · 재생 수 회귀</th><td>1.405</td><td>0.109</td><td>60.66%</td><td>19.11%</td></tr>
+<tr><th scope="row">직전 실험 · 유사곡 + MAPE 회귀</th><td>1.822</td><td>0.080</td><td>47.03%</td><td>19.11%</td></tr>
+<tr class="selected"><th scope="row">등급 A · 음원 (GUI 선정)</th><td>1.394</td><td>0.118</td><td>59.95%</td><td>19.85%</td></tr>
+<tr><th scope="row">등급 B · 음원 + 유사곡</th><td>1.383</td><td>0.117</td><td>60.76%</td><td>19.70%</td></tr>
+</tbody></table></div>
+<p class="note">회귀 모델의 예상 횟수에도 동일한 스테나인 경계를 적용했다. 수치는 세 seed에서 각각 계산한 뒤 평균했다. 등급 오차는 실제 등급과의 절대 차이, ±1등급 적중은 한 등급 이내로 맞힌 곡의 비율이다.</p>
+<p class="note"><strong>왜 A를 선택했나?</strong> 사전에 정한 검증 오차가 A 1.480, B 1.482등급이었다. 테스트 오차는 B가 0.011등급 낮았고, A는 유사곡 참조 카탈로그 없이 음원과 선택 장르만으로 작동한다. GUI에는 선정 조건 A의 seed 42 가중치를 사용한다.</p>
+</section>
+
+<section aria-labelledby="use">
+<h2 id="use">용도별 장단점과 권장 방식</h2>
+<div class="comparison">
+<article><h3>재생 수 회귀</h3>
+<p><strong>장점</strong>　예상 횟수를 직접 제공한다. 같은 등급 안에서도 두 곡의 예측 규모 차이를 횟수로 읽을 수 있어 대략적인 물량을 가늠할 때 유용하다.</p>
+<p><strong>한계</strong>　직전 MAPE 회귀의 곡당 평균 절대오차는 <b>1,928회</b>였다. 실제 상위 225곡은 평균 <b>13,619회</b>였지만 예측 평균은 <b>818회</b>였다. 정확한 재생 수를 사용자에게 약속하거나 흥행 규모를 산정하기에는 오차가 크다.</p>
+</article>
+<article><h3>스테나인 9등급 분류</h3>
+<p><strong>장점</strong>　예상 등급과 FMA 내 재생 수 구간을 함께 제시한다. 9개 등급의 모델 확률을 볼 수 있고, SHAP·Grad-CAM·IG로 같은 모델의 기대 등급에 영향을 준 특성과 음원 구간을 확인할 수 있다.</p>
+<p><strong>한계</strong>　구간 안의 곡들이 같은 라벨을 받는다. 예를 들어 4,695회와 9,271회는 모두 8등급이다. 이 범위는 등급의 정의이며 개별 곡 재생 수에 대한 예측 구간과는 용도가 다르다.</p>
+</article></div>
+<p class="call"><strong>실제 사용 판단</strong>　창작자의 곡 비교·청취 피드백에는 등급 A를 기본으로 쓰고 확률 분포와 강조 구간을 함께 보여주는 편이 적합하다. 횟수가 필요한 업무에는 회귀 출력을 대략적인 참고값으로 쓸 수 있다. 홍보 예산 배분이나 히트곡 선발을 두 모델의 단독 판단에 맡길 정도의 성능은 확인되지 않았다.</p>
+</section>
+
+<section aria-labelledby="hits">
+<h2 id="hits">인기곡을 실제로 구분했는가?</h2>
+<div class="distribution"><figure aria-label="대표 모델의 실제 및 예측 등급별 곡 수. 아래 표에서 수치를 확인할 수 있다.">
+<div class="legend"><span>실제 곡 수</span><span>예측 곡 수</span></div>
+<div class="chart"><div class="pair" aria-hidden="true"><div class="bars"><i style="--height:6.36%"></i><b style="--height:0.00%"></b></div><span>1</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:12.55%"></i><b style="--height:0.00%"></b></div><span>2</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:22.00%"></i><b style="--height:0.00%"></b></div><span>3</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:35.55%"></i><b style="--height:99.55%"></b></div><span>4</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:45.18%"></i><b style="--height:69.18%"></b></div><span>5</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:40.27%"></i><b style="--height:17.73%"></b></div><span>6</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:22.36%"></i><b style="--height:17.36%"></b></div><span>7</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:10.91%"></i><b style="--height:0.00%"></b></div><span>8</span></div>
+<div class="pair" aria-hidden="true"><div class="bars"><i style="--height:8.64%"></i><b style="--height:0.00%"></b></div><span>9</span></div></div>
+<figcaption class="note">대표 모델 A · seed 42 · 등급별 곡 수 (세로축 0~1,100곡)</figcaption>
+</figure>
+<p class="caution"><strong>대표 모델의 예측은 모두 4~7등급에 모였다.</strong> 실제 9등급은 95곡이었지만 9등급 예측은 0곡이었다. 반면 연속 점수로 순위를 매기면 일부 인기곡이 상위권에 들어온다. 상위 10% 재현율과 9등급 적중률이 다르게 나오는 이유다.</p></div>
+<details><summary>등급별 재생 수 경계와 실제·예측 곡 수</summary>
+<div class="scroll" role="region" aria-label="등급별 경계와 곡 수" tabindex="0"><table>
+<thead><tr><th scope="col">등급</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th></tr></thead>
+<tbody><tr><th scope="row">최소 재생 수(회)</th><td>0</td><td>380</td><td>442</td><td>571</td><td>838</td><td>1,378</td><td>2,458</td><td>4,695</td><td>9,272</td></tr><tr><th scope="row">실제 곡 수</th><td>70</td><td>138</td><td>242</td><td>391</td><td>497</td><td>443</td><td>246</td><td>120</td><td>95</td></tr><tr><th scope="row">예측 곡 수</th><td>0</td><td>0</td><td>0</td><td>1,095</td><td>761</td><td>195</td><td>191</td><td>0</td><td>0</td></tr></tbody></table></div>
+<p>경계는 학습곡으로만 정했고 표시한 최솟값을 해당 등급에 포함한다. 9등급은 9,272회 이상이다.</p>
+</details>
+<details><summary>재생 수 회귀의 원래 단위로 본 오차</summary>
+<div class="scroll" role="region" aria-label="재생 횟수 단위의 회귀 성능" tabindex="0"><table>
+<thead><tr><th scope="col">회귀 모델</th><th scope="col">곡당 평균 절대오차</th><th scope="col">곡별 오차율 평균 (MAPE)</th><th scope="col">총재생 수 대비 오차 (WAPE)</th></tr></thead>
+<tbody><tr><th scope="row">초기 GUI 회귀</th><td>1,846회</td><td>73.92%</td><td>73.34%</td></tr>
+<tr><th scope="row">직전 MAPE 회귀</th><td>1,928회</td><td>49.34%</td><td>76.59%</td></tr></tbody></table></div>
+<p>MAPE는 곡별 절대오차를 그 곡의 실제 횟수로 나눈 뒤 평균한다. WAPE는 전체 절대오차 합을 전체 실제 횟수 합으로 나눈다. 직전 회귀는 곡별 상대오차를 줄였고, 초기 GUI 회귀는 총재생 수 기준에서 오차가 더 작았다. 등급 모델의 출력은 9개 등급의 확률이므로 횟수 오차는 두 회귀 모델에서 계산했다.</p>
+</details>
+<details><summary>비교 조건과 성능 차이의 해석</summary>
+<p>장르를 제공한 동일한 공식 테스트곡(316명)을 곡 ID·아티스트·실제 재생 수로 대조했다. 초기 GUI는 로그 재생 수를 학습한 CNN+FT 결합 모델이다. 직전 MAPE 실험은 고정된 CNN·FT 표현과 유사곡 재생 통계로 횟수를 보정했다. 등급 모델은 같은 계열의 Mel·음향 통계 148개·장르 입력으로 CNN·FT 전체를 미세조정해 등급 경계를 직접 학습했다. 실험 간에는 학습 목표와 인코더 업데이트 조건도 달라진다.</p>
+<p>테스트 평균 등급 오차 차이(A에서 회귀를 뺀 값)는 직전 MAPE 회귀 대비 −0.428등급(95% 구간 −0.540~−0.307), 초기 GUI 회귀 대비 −0.011등급(−0.048~+0.031)이었다. 곡별 세 seed 절대오차 차이를 평균한 뒤 아티스트 단위로 1,000회 짝지어 재표집했다. 초기 GUI와의 성능 차이는 이 자료에서 뚜렷하지 않다.</p>
+<p>macro-F1은 9개 등급의 F1을 같은 비중으로 평균한 값이다. 회귀 두 모델과 등급 두 모델 모두 세 seed에서 9등급으로 예측한 곡이 0곡이었다. 상위 10% 재현율은 모델 순위 상위 225곡과 실제 순위 상위 225곡의 겹침을 측정한다. 점수가 같으면 트랙 ID 순으로 정렬하므로 상수 기준선의 순위는 ID에 의해 결정된다. 이 테스트 분할은 이전 버전에서도 사용한 FMA 수집 시점의 누적 기록이다.</p>
+</details>
+</section>
+<footer><a href="results.md">seed별 결과와 혼동행렬</a><a href="../improve-performance/similar-track-results.md">직전 재생 수 실험</a><a href="../next-version/fma-model-comparison.html">초기 모델 비교 보고서</a><a href="run-guide.md">GUI 사용법</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "sample_rate": 22050,
+  "duration_sec": 30.0,
+  "min_duration_sec": 29.0,
+  "max_duration_sec": 600.0,
+  "max_upload_bytes": 104857600,
+  "n_fft": 2048,
+  "hop_length": 512,
+  "n_mels": 128,
+  "fmin": 0.0,
+  "fmax": 11025.0,
+  "log_floor": 1e-10,
+  "res_type": "soxr_hq",
+  "schema_version": 1,
+  "feature_hash": "c09dbd6c5e6a3264bab5213d3160aecd5c85e9317746ed6233a140b056a6f8fe",
+  "extractor_versions": {
+    "librosa": "0.11.0",
+    "numpy": "1.26.4",
+    "soundfile": "0.13.1",
+    "soxr": "1.2.0"
+  },
+  "extractor_code_hashes": {
+    "__init__.py": "f1360439b843080e79bdb81bcbc9a94d62165714932127bf11ed52a9a3a789ab",
+    "acoustic.py": "024c49994af6c0d040456dd3d1c54d4377b971d461d628aa61bd25729aaed585",
+    "audio.py": "081690e214d1335c6745c349baa068b759e050fc2175e5812baf0d45dcd8c643",
+    "mel.py": "e98a843e8bd88b05c02c32488ab70e80d8a07b9df5df948da70cc43666f1ef61",
+    "schema.py": "6677c603186bf365276cd4bccfa084c386a46483e0bb436973aa2f38b5125fc4",
+    "data/extract.py": "f5ae7d79283ab008b4047f7369ed0be18f06040bec27dd658673dfbe4448b13f"
+  }
+}

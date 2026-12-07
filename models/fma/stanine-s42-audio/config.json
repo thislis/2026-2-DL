@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "task": "stanine",
+  "seed": 42,
+  "variant": "audio",
+  "dataset": "fma-medium-v1",
+  "dataset_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "label_spec_sha256": "4dd10436cbf1b65850f077ddab51db4f2d02487b18c54c9259c54245bf0608c0",
+  "cutoffs": [
+    380,
+    442,
+    571,
+    838,
+    1378,
+    2458,
+    4695,
+    9272
+  ],
+  "n_genres": 17,
+  "architecture": {
+    "include_genre": true,
+    "channels": [
+      32,
+      64,
+      128,
+      128
+    ],
+    "d_token": 64,
+    "n_blocks": 2,
+    "n_heads": 4,
+    "head_dim": 64,
+    "dropout": 0.1
+  },
+  "training": {
+    "batch_size": 16,
+    "epochs": 50,
+    "patience": 8,
+    "learning_rate": 0.0005,
+    "encoder_learning_rate": 5e-05,
+    "weight_decay": 0.0001,
+    "genre_dropout": 0.05,
+    "gradient_clip": 1.0
+  },
+  "encoder_runs": {
+    "cnn": "fma-full-v1-cnn-s42",
+    "ft": "fma-full-v1-ft-s42"
+  },
+  "encoder_sha256": {
+    "cnn": "ccd8f6f8079e6c64458f5a15e3ddd394bd2cf50f0bc0e606de34c19130f91cd0",
+    "ft": "84c2d67a14d8e283d3165de8e05bd59360b07d22a402e7499e60592ba002cde8"
+  },
+  "preprocessing_sha256": {
+    "preprocess.json": "ba3149b12f10ca6a0e80c69346cdacb22d4a508364aebfbf67818661edc1a0bf",
+    "stats.npz": "82c84b582a220d9ed5ed18a16f566f1b5d78b2b8a392e4cfdef0d2b3985a7a77",
+    "feature_schema.json": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+    "genre_vocab.json": "9d2db82b677574d9b392cfec6a39e14dd62b358ce8a2fd9e87903730c4b51726"
+  },
+  "feature_completion_sha256": "8a9167e6d9c3358d0277022b6fe6737eda27b0369d9cb700c7f6bab25ceb237d",
+  "train_precision": "bfloat16-mixed",
+  "selection": "validation_grade_mae",
+  "loss": "ordinal_bce"
+}

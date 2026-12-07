@@ -1,0 +1,7 @@
+bundles = ["models/fma/fusion-s42"]
+interval_profile = "configs/improve-performance/fusion-s42-intervals.json"
+device = "cpu"
+max_upload_mib = 100
+job_timeout_seconds = 600
+manifest = "data/processed/fma-medium-v1/manifest.parquet"
+track_catalog = "data/raw/fma/fma_metadata/tracks.csv"
