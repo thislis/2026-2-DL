@@ -10,6 +10,7 @@ import tomllib
 import numpy as np
 import streamlit as st
 
+from ..advice import build_advice
 from ..inference.bundle import file_hash, json_value, load_bundle
 from ..inference.export import export_report
 from ..inference.service import explain_clip, explanation_key, predict_clip, prepare_clip
@@ -149,6 +150,38 @@ def _audio_source(settings):
     return source, sha256(source).hexdigest(), segment, fixed_genre, truth, Path(upload.name).stem
 
 
+DIMENSION_ICONS = {"harmony": "🎼", "timbre": "🎛️", "brightness": "✨",
+                   "dynamics": "🔊", "genre": "🏷️"}
+
+
+def _render_advice_card(bundle, explanations):
+    advice = build_advice(explanations)
+    if advice is None:
+        if "group-shap" in bundle.methods:
+            st.info("곡별 조언 카드는 아래 '추가 설명 계산'에서 group-shap을 실행하면 표시됩니다.")
+        return
+    st.subheader("이 곡, 어떻게 손볼까?")
+    st.caption("group-shap 기여 기반 · 모델의 입력 반응 설명이며 음악 수정의 인과 효과는 아닙니다")
+    st.markdown(f"**{advice['summary']}**")
+    for entry in advice["dimensions"]:
+        raises = entry["direction"] == "raises"
+        accent, badge = ("#3fae7a", "● 유지") if raises else ("#e08a2e", "● 변경")
+        with st.container(border=True):
+            st.markdown(
+                f"<span style='color:{accent};font-weight:700;'>{badge}</span>"
+                f"<span style='opacity:.7;'>　{DIMENSION_ICONS.get(entry['dimension'], '🎵')} {entry['label']}</span>",
+                unsafe_allow_html=True)
+            st.markdown(
+                f"<p style='font-size:1.3rem;font-weight:700;line-height:1.5;margin:.3rem 0 .45rem 0;'>"
+                f"{entry['action']}</p>",
+                unsafe_allow_html=True)
+            st.markdown(
+                f"기여도 <span style='color:{accent};font-weight:600;'>{entry['contribution']:+.3f}</span> "
+                f"log_listens · 전체 기여 중 {entry['share']:.0%}",
+                unsafe_allow_html=True)
+    st.caption(advice["notes"])
+
+
 def _render_results(bundle, truth, title, settings):
     clip = st.session_state.get("clip")
     prediction = st.session_state.get("prediction")
@@ -162,6 +195,7 @@ def _render_results(bundle, truth, title, settings):
     estimate_card(title, prediction.get("predicted_listens_inverse"), reference,
                   np.expm1(truth) if truth is not None else None,
                   clip.genre if clip.genre_id else None)
+    _render_advice_card(bundle, st.session_state.get("explanations"))
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))
     results = st.session_state.get("explanations", {}).get("methods", {})
     cam = results.get("gradcam", {})

@@ -11,6 +11,7 @@ import zipfile
 import numpy as np
 
 from music_popularity.artifacts import new_directory
+from ..advice import build_advice, render_advice_lines
 from .bundle import json_value
 
 
@@ -55,10 +56,15 @@ def export_report(prediction, explanations=None, output=None):
     """Return a ZIP; optionally atomically publish its files to a new directory."""
     explanations = explanations or {"methods": {}}
     files = {"prediction.json": _encode_json(prediction)}
+    sections = []
+    advice = build_advice(explanations)
+    if advice:
+        files["advice/advice.json"] = _encode_json(advice)
+        items = "".join(f"<li>{html.escape(line)}</li>" for line in render_advice_lines(advice))
+        sections.append(f"<h2>조언 (음악가 관점)</h2><ul>{items}</ul>")
     compact = {key: value for key, value in explanations.items() if key != "methods"}
     compact["methods"] = {}
     arrays = {}
-    sections = []
     rows = []
     for method, result in explanations.get("methods", {}).items():
         metadata = {}
