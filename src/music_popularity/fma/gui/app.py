@@ -13,6 +13,7 @@ import streamlit as st
 from ..advice import build_advice
 from ..inference.bundle import file_hash, json_value, load_bundle
 from ..inference.export import export_report
+from ..inference.intervals import load_interval_profile, prediction_interval
 from ..inference.service import explain_clip, explanation_key, predict_clip, prepare_clip
 from .jobs import submit
 from .presentation import catalog, estimate_card, listening_section, reference_counts
@@ -30,7 +31,7 @@ def load_settings(path):
     # Older GUI configs also registered the experiment dashboard.
     settings.pop("experiment_dir", None)
     settings.pop("example_results", None)
-    allowed = {"bundles", "device", "manifest", "max_upload_mib", "job_timeout_seconds", "track_catalog"}
+    allowed = {"bundles", "device", "manifest", "max_upload_mib", "job_timeout_seconds", "track_catalog", "interval_profile"}
     unknown = set(settings) - allowed
     if unknown:
         raise ValueError(f"알 수 없는 GUI 설정: {sorted(unknown)}")
@@ -194,7 +195,7 @@ def _render_results(bundle, truth, title, settings):
         reference = reference_counts(str(path), path.stat().st_mtime_ns, digest)
     estimate_card(title, prediction.get("predicted_listens_inverse"), reference,
                   np.expm1(truth) if truth is not None else None,
-                  clip.genre if clip.genre_id else None)
+                  clip.genre if clip.genre_id else None, interval=prediction.get("prediction_interval"))
     _render_advice_card(bundle, st.session_state.get("explanations"))
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))
     results = st.session_state.get("explanations", {}).get("methods", {})
@@ -329,7 +330,19 @@ def main(config_path=None):
     genre = st.sidebar.selectbox("장르", genres, index=index,
                          format_func=lambda name: "모름" if name == "unknown" else name,
                          key=f"genre_{source_hash}")
-    request_key = sha256(json.dumps([bundle.manifest, source_hash, segment, genre, device], sort_keys=True).encode()).hexdigest()
+    render_count_analysis(bundle, settings, source, source_hash, segment, genre, truth, title)
+
+
+def render_count_analysis(bundle, settings, source, source_hash, segment, genre, truth, title):
+    """Show the regression model's prediction and explanations for the selected clip."""
+    device = bundle.device
+    interval_profile = None
+    if settings.get("interval_profile"):
+        try:
+            interval_profile = load_interval_profile(settings["interval_profile"], bundle.manifest)
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            st.warning(f"예측 범위를 불러올 수 없어 점예측만 표시합니다. {exc}")
+    request_key = sha256(json.dumps([bundle.manifest, source_hash, segment, genre, device, interval_profile], sort_keys=True).encode()).hexdigest()
     changed = st.session_state.get("input_key") != request_key
     _reset_for_input(request_key)
     _collect_job()
@@ -343,6 +356,10 @@ def main(config_path=None):
             clip = prepare_clip(source, bundle, segment_start=segment, genre=genre)
             job.checkpoint("predicting", "인기도 예측 중")
             result = {"clip": clip, "prediction": predict_clip(bundle, clip)}
+            if interval_profile:
+                prediction = result["prediction"]
+                prediction["prediction_interval"] = prediction_interval(
+                    interval_profile, prediction["predicted_log_listens"], clip.genre_id)
             if "gradcam" in bundle.methods:
                 job.checkpoint("explaining", "모델이 주목한 구간을 찾는 중")
                 result["explanations"] = explain_clip(bundle, clip, ["gradcam"], {})

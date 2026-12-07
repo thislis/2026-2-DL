@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "stanine",
+  "target": "stanine_grade",
+  "variant": "audio",
+  "model_id": "s42-audio",
+  "weights": "model.pt",
+  "supported_methods": [
+    "group-shap",
+    "gradcam",
+    "ig"
+  ],
+  "files": {
+    "background.npz": "d6b6fbfa4b7bf044993b34d9b19f6d69bbff2f922932ea187abc1a608a2da59f",
+    "config.json": "31c9336529799a0cda3c4f6844c95327be19c95fb74cb642b4a0eda838f17964",
+    "feature_schema.json": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+    "genre_vocab.json": "9d2db82b677574d9b392cfec6a39e14dd62b358ce8a2fd9e87903730c4b51726",
+    "label-spec.json": "dc1ee193ed5631643d91569f97e3df91ed7e79c19cd271d7e31a1138cba78d8b",
+    "model.pt": "ee82854d4ed7cc2bec29a5ddc4b7943c264e919df9f0bb34f5cb66f2b23895a8",
+    "preprocess.json": "ba3149b12f10ca6a0e80c69346cdacb22d4a508364aebfbf67818661edc1a0bf",
+    "stats.npz": "82c84b582a220d9ed5ed18a16f566f1b5d78b2b8a392e4cfdef0d2b3985a7a77"
+  }
+}
