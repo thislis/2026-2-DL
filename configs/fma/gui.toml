@@ -1,9 +1,10 @@
 # 학습 후 export한 모델 묶음 경로를 등록하세요.
 # 예: bundles = ["runs/fma-lgbm-s42/bundle", "runs/fma-fusion-s42/bundle"]
-bundles = ["runs/fma-demo-rf/bundle", "runs/fma-demo-fusion/bundle"]
+bundles = ["runs/fma-full-v1-fusion-s42/bundle", "runs/fma-demo-rf/bundle", "runs/fma-demo-fusion/bundle"]
 device = "cpu"
 max_upload_mib = 100
 job_timeout_seconds = 600
 # 평가곡 조회는 선택 사항입니다. 업로드 모드에는 원본 데이터셋이 필요 없습니다.
 # manifest = "data/processed/fma-medium-v1/manifest.parquet"
-manifest = "data/processed/fma-demo-v1/manifest.parquet"
+manifest = "data/processed/fma-medium-v1/manifest.parquet"
+track_catalog = "data/raw/fma/fma_metadata/tracks.csv"

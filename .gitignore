@@ -2,5 +2,5 @@
 .tools/
 __pycache__/
 .pytest_cache/
-data/
-runs/
+/data/
+/runs/

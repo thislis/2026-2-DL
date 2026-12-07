@@ -1,0 +1,6 @@
+metadata_dir = "data/raw/fma/fma_metadata"
+audio_dir = "data/raw/fma/fma_medium"
+min_duration_sec = 29.0
+max_tracks = 0
+require_official_features = true
+workers = 4

@@ -5,10 +5,12 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 import shutil
 import subprocess
+import tempfile
 import time
 
 import joblib
@@ -295,8 +297,23 @@ def load_run(run, device="cpu"):
     return model, config, metadata
 
 
+def _write_epoch_checkpoint(path, state):
+    import torch
+    path.parent.mkdir(parents=True, exist_ok=True)
+    output = tempfile.NamedTemporaryFile(dir=path.parent, delete=False, suffix=".tmp")
+    temporary = Path(output.name)
+    try:
+        with output:
+            torch.save(state, output)
+            output.flush()
+            os.fsync(output.fileno())
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def _fit_neural(config, settings, data, train_indices, valid_indices, genres, seed, device,
-                init_ft_run, init_cnn_run):
+                init_ft_run, init_cnn_run, checkpoint=None):
     import torch
     from torch.utils.data import DataLoader
     from .models import build_model
@@ -340,7 +357,34 @@ def _fit_neural(config, settings, data, train_indices, valid_indices, genres, se
                         num_workers=settings["num_workers"])
     best_loss, best_state, best_epoch, stale = float("inf"), None, 0, 0
     history = []
-    for epoch in range(1, settings["epochs"] + 1):
+    if checkpoint is not None:
+        marker = data.path / "features-complete.json"
+        resources = [marker] if marker.is_file() else [data.path / name for name in
+                     ("stats.npz", "acoustic.parquet", "feature_schema.json", "preprocess.json", "genre_vocab.json")]
+        signature = {"version": 1, "model": config, "settings": settings, "seed": seed, "device": device,
+                     "torch": str(torch.__version__), "manifest": _sha256(data.path / "manifest.parquet"),
+                     "resources": {p.name: _sha256(p) for p in resources},
+                     "partitions": [hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()
+                                    for a in (train_indices, valid_indices, genres)],
+                     "encoders": {run: _sha256(artifact_path("runs", run) / "model.pt")
+                                  for run in (init_ft_run, init_cnn_run) if run}}
+        if checkpoint.is_file():
+            state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+            if state["signature"] != signature:
+                raise ValueError(f"Checkpoint inputs or settings differ: {checkpoint}")
+            model.load_state_dict(state["model"])
+            optimizer.load_state_dict(state["optimizer"])
+            history, best_loss, best_state = state["history"], state["best_loss"], state["best_state"]
+            best_epoch, stale = state["best_epoch"], state["stale"]
+            generator.set_state(state["shuffle_rng"])
+            torch.set_rng_state(state["cpu_rng"])
+            if device.startswith("cuda"):
+                torch.cuda.set_rng_state(state["cuda_rng"], device=device)
+            print(f"Restored epoch {len(history)} from {checkpoint}", flush=True)
+            del state
+    for epoch in range(len(history) + 1, settings["epochs"] + 1):
+        if stale >= settings["patience"]:
+            break
         started = time.perf_counter()
         model.train()
         frozen = bool(encoders and init_ft_run and epoch <= settings["freeze_epochs"])
@@ -376,8 +420,14 @@ def _fit_neural(config, settings, data, train_indices, valid_indices, genres, se
             best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
         else:
             stale += 1
-            if stale >= settings["patience"]:
-                break
+        if checkpoint is not None:
+            _write_epoch_checkpoint(checkpoint, {
+                "signature": signature, "model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                "epoch": epoch, "history": history, "best_loss": best_loss, "best_state": best_state,
+                "best_epoch": best_epoch, "stale": stale, "shuffle_rng": generator.get_state(),
+                "cpu_rng": torch.get_rng_state(),
+                "cuda_rng": torch.cuda.get_rng_state(device) if device.startswith("cuda") else None,
+            })
     model.load_state_dict(best_state)
     model.requires_grad_(True).eval()
     return model, history, best_epoch
@@ -407,9 +457,10 @@ def train(config, dataset, run, seed=42, device="cpu", init_ft_run=None, init_cn
     else:
         dropped = np.empty(0, dtype=int)
     if settings["kind"] in NEURAL_KINDS:
+        checkpoint = destination.parent / "checkpoints" / (run + ".pt")
         model, history, best_epoch = _fit_neural(settings, fit_settings, data, train_indices,
                                               valid_indices, train_genres, seed, device,
-                                              init_ft_run, init_cnn_run)
+                                              init_ft_run, init_cnn_run, checkpoint=checkpoint)
     else:
         if init_ft_run or init_cnn_run:
             raise ValueError("Warm-start runs are only supported for fusion")
@@ -474,6 +525,8 @@ def train(config, dataset, run, seed=42, device="cpu", init_ft_run=None, init_cn
         np.savez_compressed(out / "smoke_input.npz", mel=smoke_mel, x_num=data.numeric[smoke_index],
                             genre_id=data.genres[smoke_index], valid_frame_mask=smoke_mask)
         write_json(out / "smoke_expected.json", {"predicted_log_listens": float(smoke_prediction)})
+    if settings["kind"] in NEURAL_KINDS:
+        checkpoint.unlink(missing_ok=True)
     print(f"{destination}: validation RMSE-log={metrics['rmse_log']:.5f}")
     return destination
 

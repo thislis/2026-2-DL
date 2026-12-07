@@ -14,6 +14,7 @@ from ..inference.bundle import file_hash, json_value, load_bundle
 from ..inference.export import export_report
 from ..inference.service import explain_clip, explanation_key, predict_clip, prepare_clip
 from .jobs import submit
+from .presentation import catalog, estimate_card, listening_section, reference_counts
 from .views import audio_bytes, axes, cam_overlay, feature_chart, heatmap, top_intervals
 
 
@@ -25,7 +26,10 @@ def _bundle(path, device, manifest_hash):
 def load_settings(path):
     with Path(path).open("rb") as source:
         settings = tomllib.load(source)
-    allowed = {"bundles", "device", "manifest", "max_upload_mib", "job_timeout_seconds"}
+    # Older GUI configs also registered the experiment dashboard.
+    settings.pop("experiment_dir", None)
+    settings.pop("example_results", None)
+    allowed = {"bundles", "device", "manifest", "max_upload_mib", "job_timeout_seconds", "track_catalog"}
     unknown = set(settings) - allowed
     if unknown:
         raise ValueError(f"알 수 없는 GUI 설정: {sorted(unknown)}")
@@ -62,6 +66,8 @@ def _collect_job():
         if st.session_state.get("job_kind") == "predict":
             st.session_state["clip"] = result["clip"]
             st.session_state["prediction"] = result["prediction"]
+            if result.get("explanations"):
+                st.session_state["explanations"] = result["explanations"]
         else:
             previous = st.session_state.get("explanations", {})
             merged = {**previous.get("methods", {}), **result["methods"]}
@@ -111,7 +117,13 @@ def _audio_source(settings):
         if frame.empty:
             st.info("조회할 validation/test 곡이 없습니다.")
             return None
-        selected = st.selectbox("평가곡", frame["track_id"].tolist())
+        names = {}
+        path = Path(settings.get("track_catalog", ""))
+        if path.is_file():
+            names = catalog(str(path), path.stat().st_mtime_ns)
+        def song_name(tid):
+            return names.get(tid) or f"FMA 트랙 {tid}"
+        selected = st.selectbox("평가곡", frame["track_id"].tolist(), format_func=song_name)
         row = frame.loc[frame.track_id == selected].iloc[0]
         source = Path(row.audio_path)
         if not source.is_file():
@@ -122,7 +134,7 @@ def _audio_source(settings):
         if "log_listens" in row and np.isfinite(row.log_listens):
             truth = float(row.log_listens)
         st.caption("FMA 제공 클립은 시작부터 분석합니다.")
-        return source, source_key, 0.0, fixed_genre, truth
+        return source, source_key, 0.0, fixed_genre, truth, song_name(selected)
     upload = st.file_uploader("MP3 · WAV · FLAC 음원", type=["mp3", "wav", "flac"])
     st.caption(f"29초 이상, 최대 10분·{settings['max_upload_mib']:g} MiB. 긴 곡은 선택한 30초 클립만 분석합니다.")
     if upload is None:
@@ -134,26 +146,33 @@ def _audio_source(settings):
     st.audio(source)
     use_centre = st.checkbox("중앙 30초 자동 선택", value=True)
     segment = None if use_centre else st.number_input("분석 시작 위치 (초)", min_value=0.0, value=0.0, step=1.0)
-    return source, sha256(source).hexdigest(), segment, fixed_genre, truth
+    return source, sha256(source).hexdigest(), segment, fixed_genre, truth, Path(upload.name).stem
 
 
-def _render_results(bundle, truth):
+def _render_results(bundle, truth, title, settings):
     clip = st.session_state.get("clip")
     prediction = st.session_state.get("prediction")
     if clip is None or prediction is None:
         return
-    columns = st.columns(4 if truth is not None else 2)
-    columns[0].metric("예측 log1p(listens)", f"{prediction['predicted_log_listens']:.4f}")
-    inverse = prediction.get("predicted_listens_inverse")
-    columns[1].metric("로그 예측의 역변환값", f"{inverse:,.0f}" if inverse is not None else "표시 범위 초과")
-    if truth is not None:
-        columns[2].metric("실제 log1p(listens)", f"{truth:.4f}")
-        columns[3].metric("절대 로그 오차", f"{abs(truth - prediction['predicted_log_listens']):.4f}")
-    st.caption(prediction["interpretation"])
+    reference = None
+    path = Path(settings.get("manifest", ""))
+    digest = bundle.metadata.get("dataset_sha256")
+    if path.is_file() and digest and bundle.metadata.get("data_provenance", {}).get("source") == "FMA Medium":
+        reference = reference_counts(str(path), path.stat().st_mtime_ns, digest)
+    estimate_card(title, prediction.get("predicted_listens_inverse"), reference,
+                  np.expm1(truth) if truth is not None else None,
+                  clip.genre if clip.genre_id else None)
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))
-    st.caption(f"원본 선택 시작: {clip.segment_start_sec:.2f}초 · 유효 길이: {clip.valid_samples / clip.sample_rate:.2f}초 · 모델: {bundle.model_id}")
     results = st.session_state.get("explanations", {}).get("methods", {})
-    tabs = st.tabs(["개요", "음향 특성 SHAP", "Grad-CAM", "Integrated Gradients", "검증·기록"])
+    cam = results.get("gradcam", {})
+    if cam.get("status") == "completed":
+        listening_section(clip, cam, bundle.preprocess.get("hop_length", 512))
+    with st.expander("예측 근거 자세히 보기"):
+        _render_details(bundle, clip, prediction, results)
+
+
+def _render_details(bundle, clip, prediction, results):
+    tabs = st.tabs(["소리의 분포", "음향 특성 SHAP", "Grad-CAM", "Integrated Gradients", "검증·기록"])
     times, frequencies = axes(bundle, clip)
     valid = np.asarray(clip.valid_frame_mask, dtype=bool)
     raw_mel = np.asarray(clip.mel[0]) * bundle.stats["mel_std"][:, None] + bundle.stats["mel_mean"][:, None]
@@ -162,7 +181,6 @@ def _render_results(bundle, truth):
         figure.data[0].zmin = None
         figure.data[0].colorbar.title.text = "ln power"
         st.plotly_chart(figure, width="stretch")
-        st.json(json_value(clip.qa))
         with st.expander("모델 카드"):
             st.markdown((bundle.path / "model_card.md").read_text(encoding="utf-8"))
     with tabs[1]:
@@ -224,7 +242,8 @@ def _render_results(bundle, truth):
                 start, end = (int(second * clip.sample_rate) for second in interval)
                 st.audio(audio_bytes(clip.waveform[start:min(end, clip.valid_samples)], clip.sample_rate))
     with tabs[4]:
-        st.caption("장르·평가 지표와 가림 검증은 계산된 항목만 표시합니다. 미계산 결과는 성능 검증을 뜻하지 않습니다.")
+        st.caption("모델 출력과 입력 품질을 확인할 수 있습니다.")
+        st.json(json_value(clip.qa))
         st.json(json_value(prediction))
         for name, result in results.items():
             with st.expander(f"{name} 검증·설정"):
@@ -238,8 +257,6 @@ def _render_results(bundle, truth):
 
 def main(config_path=None):
     st.set_page_config(page_title="FMA 음악 예측·설명", page_icon="🎵", layout="wide")
-    st.title("FMA 음악 예측·설명")
-    st.caption("동일한 음악 클립의 오디오 표현과 음향 통계로 예측하고, 모델이 참고한 근거를 살펴봅니다.")
     if config_path is None:
         parser = argparse.ArgumentParser(add_help=False)
         parser.add_argument("--config", default="configs/fma/gui.toml")
@@ -250,6 +267,7 @@ def main(config_path=None):
         st.error(f"GUI 설정을 읽지 못했습니다: {exc}")
         return
     paths = [str(Path(path)) for path in settings.get("bundles", []) if (Path(path) / "bundle.json").is_file()]
+    st.title("이 곡은 얼마나 재생될까?")
     if not paths:
         st.info("등록된 모델 묶음이 없습니다. 먼저 FMA 모델을 학습·export한 뒤 configs/fma/gui.toml의 bundles에 경로를 추가하세요.")
         st.code('uv run python -m music_popularity fma export --run fma-fusion-s42 --output runs/fma-fusion-s42/bundle')
@@ -265,64 +283,76 @@ def main(config_path=None):
     st.sidebar.caption(f"모델: {bundle.kind} · 실제 장치: {bundle.device}")
     if bundle.metadata.get("data_provenance", {}).get("source") == "synthetic":
         st.warning("합성 음원으로 학습한 개발 데모입니다. 표시되는 예측·오차는 FMA 성능이나 실제 음악 인기도를 뜻하지 않습니다.")
-    source_info = _audio_source(settings)
+    with st.sidebar:
+        source_info = _audio_source(settings)
     if source_info is None:
         _reset_for_input(None)
+        st.info("왼쪽에서 곡을 고르거나 음원을 올리면 예상 재생 수를 확인할 수 있습니다.")
         return
-    source, source_hash, segment, fixed_genre, truth = source_info
+    source, source_hash, segment, fixed_genre, truth, title = source_info
     genres = ["unknown"] + [name for name, index in bundle.genre_vocab.items() if index != 0]
     index = genres.index(fixed_genre) if fixed_genre in genres else 0
-    genre = st.selectbox("상위 장르", genres, index=index,
-                         format_func=lambda name: "모름 (UNK)" if name == "unknown" else name,
+    genre = st.sidebar.selectbox("장르", genres, index=index,
+                         format_func=lambda name: "모름" if name == "unknown" else name,
                          key=f"genre_{source_hash}")
     request_key = sha256(json.dumps([bundle.manifest, source_hash, segment, genre, device], sort_keys=True).encode()).hexdigest()
+    changed = st.session_state.get("input_key") != request_key
     _reset_for_input(request_key)
     _collect_job()
     if st.session_state.get("last_error"):
         st.error(st.session_state["last_error"])
     busy = "job" in st.session_state
-    if st.button("예측 실행", type="primary", disabled=busy):
+    retry = bool(st.session_state.get("last_error")) and st.button("다시 분석")
+    if not busy and (changed or retry):
         def predict_job(job):
             job.checkpoint("preprocessing", "음원 검증·Mel·T148 추출 중")
             clip = prepare_clip(source, bundle, segment_start=segment, genre=genre)
             job.checkpoint("predicting", "인기도 예측 중")
-            return {"clip": clip, "prediction": predict_clip(bundle, clip)}
+            result = {"clip": clip, "prediction": predict_clip(bundle, clip)}
+            if "gradcam" in bundle.methods:
+                job.checkpoint("explaining", "모델이 주목한 구간을 찾는 중")
+                result["explanations"] = explain_clip(bundle, clip, ["gradcam"], {})
+            return result
         st.session_state["job"] = submit(request_key, predict_job, settings["job_timeout_seconds"])
         st.session_state["job_kind"] = "predict"
         st.session_state.pop("last_error", None)
         st.rerun()
-    if st.session_state.get("prediction"):
-        methods = st.multiselect("계산할 설명", bundle.methods, default=bundle.methods)
-        columns = st.columns(3)
-        baseline = columns[0].selectbox("IG 기준 표현", ["silence", "train_mean"], format_func=lambda value: "전처리한 무음" if value == "silence" else "train 평균 표현")
-        steps = columns[1].selectbox("IG 적분 steps", [64, 128, 256])
-        permutations = columns[2].selectbox("그룹 Shapley 순열 수", [8, 16, 32, 64], index=2)
-        options = {"baseline": baseline, "ig_steps": steps, "ig_max_steps": max(256, steps), "permutations": permutations}
-        if st.button("설명 계산", disabled=busy or not methods):
-            clip = st.session_state["clip"]
-            key = explanation_key(bundle, clip, methods, {**options, "device": bundle.device, "include_genre": bundle.config.get("include_genre", True)})
-            cached = st.session_state.get("explanation_cache", {}).get(key)
-            if cached and time.monotonic() - cached[0] < 3600:
-                st.session_state["explanations"] = cached[1]
-                st.session_state.pop("report", None)
-            else:
-                def explanation_job(job):
-                    combined = None
-                    for method in methods:
-                        job.checkpoint("explaining", f"{method} 계산 중")
-                        result = explain_clip(bundle, clip, [method], options)
-                        if combined is None:
-                            combined = result
-                        else:
-                            combined["methods"].update(result["methods"])
-                    combined["cache_key"] = key
-                    completed = sum(item.get("status") == "completed" for item in combined["methods"].values())
-                    combined["status"] = "completed" if completed == len(combined["methods"]) else "partial"
-                    return combined
-                st.session_state["job"] = submit(request_key, explanation_job, settings["job_timeout_seconds"])
-                st.session_state["job_kind"] = "explain"
-                st.session_state.pop("last_error", None)
-            st.rerun()
     if "job" in st.session_state:
         _job_progress()
-    _render_results(bundle, truth)
+    _render_results(bundle, truth, title, settings)
+    if st.session_state.get("prediction"):
+        with st.expander("추가 설명 계산 · SHAP / Integrated Gradients"):
+            methods = st.multiselect("계산할 설명", bundle.methods, default=bundle.methods)
+            columns = st.columns(3)
+            baseline = columns[0].selectbox("IG 기준 표현", ["silence", "train_mean"], format_func=lambda value: "전처리한 무음" if value == "silence" else "train 평균 표현")
+            steps = columns[1].selectbox("IG 적분 steps", [64, 128, 256])
+            permutations = columns[2].selectbox("그룹 Shapley 순열 수", [8, 16, 32, 64], index=2)
+            options = {"baseline": baseline, "ig_steps": steps, "ig_max_steps": max(256, steps), "permutations": permutations}
+            if st.button("설명 계산", disabled=busy or not methods):
+                clip = st.session_state["clip"]
+                key = explanation_key(bundle, clip, methods, {**options, "device": bundle.device, "include_genre": bundle.config.get("include_genre", True)})
+                cached = st.session_state.get("explanation_cache", {}).get(key)
+                if cached and time.monotonic() - cached[0] < 3600:
+                    previous = st.session_state.get("explanations", {}).get("methods", {})
+                    st.session_state["explanations"] = {
+                        **cached[1], "methods": {**previous, **cached[1]["methods"]},
+                    }
+                    st.session_state.pop("report", None)
+                else:
+                    def explanation_job(job):
+                        combined = None
+                        for method in methods:
+                            job.checkpoint("explaining", f"{method} 계산 중")
+                            result = explain_clip(bundle, clip, [method], options)
+                            if combined is None:
+                                combined = result
+                            else:
+                                combined["methods"].update(result["methods"])
+                        combined["cache_key"] = key
+                        completed = sum(item.get("status") == "completed" for item in combined["methods"].values())
+                        combined["status"] = "completed" if completed == len(combined["methods"]) else "partial"
+                        return combined
+                    st.session_state["job"] = submit(request_key, explanation_job, settings["job_timeout_seconds"])
+                    st.session_state["job_kind"] = "explain"
+                    st.session_state.pop("last_error", None)
+                st.rerun()

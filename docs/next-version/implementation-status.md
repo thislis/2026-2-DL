@@ -1,6 +1,6 @@
 # FMA 오디오·XAI 구현 현황
 
-작성일: 2026-12-06. [설계 명세](fma-audio-xai-implementation-plan.md) · [실행 가이드](fma-run-guide.md)
+갱신일: 2026-12-07. [설계 명세](fma-audio-xai-implementation-plan.md) · [실행 가이드](fma-run-guide.md) · [전체 QA·pilot 실측 결과](fma-qa-pilot-results.md)
 
 ## 구현한 기능
 
@@ -25,9 +25,12 @@
 - 실제 브라우저에서 업로드 → 예측 → TreeSHAP → ZIP 다운로드를 확인했다. 모델이 없는 화면과 bundle을 등록한 화면은 Streamlit AppTest로도 검사했다.
 - 단위·통합 테스트로 분할/중복, 148열·프레임, train-only fit, 캐시/온라인 일치, 설명 수치, bundle 손상, 기존 PoC 회귀를 확인한다.
 - 다운로드된 공식 `features.csv` 헤더에서 11개 특성군·7개 통계·518열을 실제 확인했다. T148은 별도로 재추출하는 프로젝트 입력이며 공식 518열과 혼동하지 않는다.
+- 공식 Metadata와 Medium 원본의 다운로드·체크섬 검증·압축 해제가 완료됐다. `data/raw/fma/`에서 MP3 25,000개와 tracks/features/genres/echonest CSV를 확인했다. 원본 확보 완료와 전체 음원 QA·전처리 완료는 구분한다.
 - RTX 4060 Ti 16 GB에서 `torch 2.14.1+cu130`으로 GPU 행렬 역전파, 기본 결합 모델 학습 1 step, 기존 합성 데이터 bundle의 CUDA 재로딩·예측·그룹 Shapley·Grad-CAM·IG를 확인했다. CLI에서는 `--device cuda`, GUI에서는 계산 장치 `cuda`를 선택한다.
+- 실제 Medium 25,000곡의 전체 QA를 완료해 22,433곡(training 18,002 / validation 2,189 / test 2,242)을 확정했다. 장르·타깃·제외 사유를 기록하고 중복 및 알려진 artist/album의 split 간 겹침이 0임을 확인했다.
+- 정제 manifest에서 seed 42로 선정한 1,000곡(training 800 / validation 100 / test 100)의 T148·Mel을 99.71초에 추출하고 모든 산출물 hash·train 통계·실음원 온라인 입력 일치를 검증했다. CPU/GPU 연산 15개 조합과 FT·CNN·결합 모델의 실제 pilot 학습 5개 실행으로 시간·RAM·VRAM을 측정했다. [데이터 분포·비용·후속 설정](fma-qa-pilot-results.md)을 참고한다.
 
-**위 학습 결과는 합성 데이터에 대한 동작 검증이다. 실제 FMA 인기도 성능·추론 품질·일반화를 입증하지 않는다.** 학습의 성공 조건으로 특정 R²나 결합 모델의 우승을 주장하지 않는다.
+**합성 데이터 검증과 실제 1,000곡 pilot은 동작·실행 비용을 확인한 것이다. 최종 FMA 성능·추론 품질·일반화를 입증하지 않는다.** 전체 정제 데이터 학습·튜닝·3 seeds·test 비교는 아직 수행하지 않았으며 특정 R²나 결합 모델의 우승을 주장하지 않는다.
 
 ## 설계와 달라진 초기 구현
 
@@ -43,12 +46,15 @@
 
 FT 방식의 근거는 [저자 저장소](https://github.com/yandex-research/rtdl-revisiting-models), 오디오 특성 정의는 [FMA 공식 코드](https://github.com/mdeff/fma/blob/master/features.py)를 참고했다. 정확한 실행 환경은 lock과 각 bundle의 `environment.json`으로 남긴다.
 
+## 음원 추론 GUI
+
+평가곡을 선택하거나 음원을 업로드하면 저장된 모델이 예상 재생 수를 계산한다. CNN·결합 모델에서는 예측에 기여한 구간도 들을 수 있다. [GUI 사용법](fma-run-guide.md#6-로컬-gui-실행과-확인)
+
+2026-12-07 로컬 Edge에서 FMA validation 곡 `001893.mp3`를 업로드하고 `fma-full-v1-fusion-s42`를 CPU로 실행했다. 장르 미상 입력에서 예상 재생 수 1,169회, 유효 음원 29.98초, 오디오 플레이어와 Grad-CAM 오버레이 표시까지 확인했다.
+
 ## 다음 실험과 남은 기능
 
-1. 원본 Medium 전체 다운로드·체크섬·QA를 완료하고 실제 정제 곡 수, 장르·타깃 분포를 확정한다.
-2. 1,000곡 pilot으로 T148 추출·메모리·학습 시간과 CPU/GPU 비용을 측정한다. CUDA 설치와 소규모 연산 검증은 완료했으며 전체 실험의 batch size·VRAM·학습 시간 측정은 남아 있다.
-3. 동일 cohort의 주요 모델·장르 ablation을 튜닝하고 설정을 고정한 뒤 3 seeds와 test 비교를 실행한다.
-4. 공식 T518 LightGBM 보조 기준, seed/baseline/steps 설명 안정성의 일괄 집계, 최종 대표 사례 선택을 추가한다.
-5. GUI에 사전 계산된 전체·장르 성능표와 설명 검증 결과를 체계적으로 연결하고 실제 음악으로 시연 리허설을 수행한다.
+1. 확정한 22,433곡 전체의 T148·Mel을 추출하고 전체 training 통계를 fit한다. 동일 cohort의 주요 모델·장르 ablation을 튜닝하고 설정을 고정한 뒤 3 seeds와 test 비교를 실행한다.
+2. 공식 T518 LightGBM 보조 기준, seed/baseline/steps 설명 안정성의 일괄 집계, 최종 대표 사례 선택을 추가한다.
 
 가상 EQ/gain 편집, 사전학습 AST/MERT, 자동 장르 분류, 외부 공개 배포는 선택 확장이며 이번 첫 구현에 포함되지 않았다.

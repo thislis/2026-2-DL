@@ -1,6 +1,6 @@
 # FMA 오디오·XAI 버전 실행 가이드
 
-상태: **첫 구현 완료, 실제 FMA 전체 실험은 미완료**. 아래 명령은 구현되어 있다. 생성한 음원으로 학습·추론·세 설명을 검증했으며 이 결과를 실제 인기도 성능으로 사용하지 않는다. [구현 현황과 제한](implementation-status.md) · [FMA 구현 계획](fma-audio-xai-implementation-plan.md) · [기존 PoC](../PoC/run-guide.md)
+상태: **첫 구현·전체 원본 QA·1,000곡 pilot 완료, 실제 FMA 전체 학습 실험은 미완료**. 아래 명령은 구현되어 있다. 생성 음원으로 학습·추론·세 설명을 검증했고 실제 음원으로 QA·특성 추출·CPU/GPU 학습 비용을 측정했다. pilot을 최종 인기도 성능으로 해석하지 않는다. [구현 현황과 제한](implementation-status.md) · [QA·pilot 실측 결과](fma-qa-pilot-results.md) · [FMA 구현 계획](fma-audio-xai-implementation-plan.md) · [기존 PoC](../PoC/run-guide.md)
 
 ## 1. 환경과 원본 데이터
 
@@ -92,7 +92,42 @@ data/processed/fma-medium-v1/
 
 공통 설정 hash·ID·split·finite·shape 검사를 통과해야 학습을 허용한다. 전체 추출 전 데이터 설정을 복사해 `max_tracks`를 제한한 pilot을 새 dataset ID로 실행할 수 있다. QA에서 validation/test가 비어 있지 않은지 확인한다. 기본 `max_tracks=0`은 전체 대상이다.
 
+### 전체 QA와 1,000곡 pilot 재현
+
+이번 실험에서는 ID 앞부분을 자르는 `max_tracks` 방식 대신 **전체 QA 후 공식 split·장르를 유지한 표본 추출**을 사용한다. [실측 결과](fma-qa-pilot-results.md)에 데이터 분포와 시간·메모리, 검증 범위를 기록한다. 아래는 최초 실행 명령이며, 이미 존재하는 dataset/run/계측 출력에는 새 ID나 경로를 지정한다.
+
+```powershell
+.\.venv\Scripts\python -X utf8 -u scripts/fma_qa_pilot.py qa --dataset fma-medium-v1 --output runs/fma-pilot-measurements/full-qa.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_qa_pilot.py select --parent fma-medium-v1 --dataset fma-medium-pilot1000-v1 --output runs/fma-pilot-measurements/selection.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_qa_pilot.py extract --dataset fma-medium-pilot1000-v1 --workers 4 --output runs/fma-pilot-measurements/extraction.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_verify_pilot.py --dataset fma-medium-pilot1000-v1 --output runs/fma-pilot-measurements/verification.json
+```
+
+QA는 [4-worker 설정](../../configs/fma/data-qa.toml)을 사용한다. pilot은 seed 42로 training 800 / validation 100 / test 100곡을 고르고, 각 split에서 장르마다 최소 한 곡을 확보한 뒤 잔여 수를 비례 배분한다. 전체 QA의 제외 결과를 상속하며 타깃값으로 표본을 선택하지 않는다. parent manifest hash·선정 정책·장르별 배분을 보관한다. `extract --workers`는 일반 CLI에서도 사용할 수 있고, worker 수 변경만으로 캐시를 무효화하지 않는다.
+
+CPU/GPU 연산 비교는 같은 실제 training 입력, 같은 seed, 기본 모델 구조로 실행한다. 각 조합을 새 프로세스로 실행하며 1회 워밍업 후 3회 forward/backward/AdamW를 측정한다. 아래 명령은 순서대로 실행해 계측끼리 자원을 경쟁하지 않게 한다.
+
+```powershell
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py steps --dataset fma-medium-pilot1000-v1 --output runs/fma-pilot-profile-gpu --devices cuda --batch-sizes 1 4 8 16 --threads 6
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py steps --dataset fma-medium-pilot1000-v1 --output runs/fma-pilot-profile-cpu --devices cpu --batch-sizes 1 --threads 6
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py train --dataset fma-medium-pilot1000-v1 --config configs/fma/models/ft.toml --run fma-pilot-ft-cuda-s42 --device cuda --epochs 1 --threads 6 --output runs/fma-pilot-measurements/train-ft-cuda.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py train --dataset fma-medium-pilot1000-v1 --config configs/fma/models/cnn.toml --run fma-pilot-cnn-cuda-s42 --device cuda --epochs 1 --threads 6 --output runs/fma-pilot-measurements/train-cnn-cuda.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py train --dataset fma-medium-pilot1000-v1 --config configs/fma/models/fusion.toml --run fma-pilot-fusion-cuda-s42 --device cuda --epochs 2 --freeze-epochs 1 --init-ft-run fma-pilot-ft-cuda-s42 --init-cnn-run fma-pilot-cnn-cuda-s42 --threads 6 --output runs/fma-pilot-measurements/train-fusion-cuda.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py train --dataset fma-medium-pilot1000-v1 --config configs/fma/models/ft.toml --run fma-pilot-ft-cpu-s42 --device cpu --epochs 1 --threads 6 --output runs/fma-pilot-measurements/train-ft-cpu.json
+.\.venv\Scripts\python -X utf8 -u scripts/fma_pilot_benchmark.py train --dataset fma-medium-pilot1000-v1 --config configs/fma/models/cnn.toml --run fma-pilot-cnn-cpu-s42 --device cpu --epochs 1 --threads 6 --output runs/fma-pilot-measurements/train-cnn-cpu.json
+```
+
+`train` 계측은 데이터 로딩·validation·모델 및 smoke/background 저장까지 포함한다. 학습 wrapper의 `--epochs`·`--freeze-epochs`는 해당 pilot 실행에만 적용되며 원래 모델 TOML의 최종 학습 설정을 바꾸지 않는다. microbenchmark 결과를 전체 학습 시간이나 최종 성능으로 표시하지 않는다.
+
 ## 3. 학습·비교·평가
+
+전체 코호트 `fma-medium-v1`의 본 실험은 아래 명령으로 이어서 실행한다. 같은 실험의 프로세스가 이미 실행 중이면 `runs/fma-full-v1/workflow-status.json`과 해당 단계의 `logs/` 파일을 확인한다.
+
+```powershell
+.\.venv\Scripts\python -X utf8 -u scripts/fma_full_experiment.py
+```
+
+실행기는 특성 추출, 모델 설정 선택, 3개 seed 학습, validation 설명, 최종 test와 설명 집계 순서로 진행한다. 새로 실행할 때 이미 완성한 단계와 후보·모델 산출물을 재사용한다. 모델 비교표와 설명 보고서를 생성한 뒤 구현 현황의 완료 항목을 정리한다. 계열별 탐색 예산과 대표곡 선정 방식은 [모델 실험 규약](fma-full-model-protocol.md), [설명 표본 설정](../../configs/fma/full-xai-policy.json), [T518 실험 기록](fma-t518-results.md)에서 확인할 수 있다.
 
 각 명령은 새 run ID를 요구하며 완료된 실행을 덮어쓰지 않는다. 아래는 seed 42의 주요 모델 예시다. 평균·장르 평균은 `configs/fma/models/mean.toml`, `genre-mean.toml`로 학습한다. FT/CNN의 `include_genre=false` 설정으로 장르 제외 ablation을 실행할 수 있다. 최종 주 비교는 3 seeds로 반복한다.
 
@@ -152,15 +187,14 @@ runs/inference/<request-id>/
 uv run streamlit run apps/fma_gui.py --server.address 127.0.0.1 -- --config configs/fma/gui.toml
 ```
 
-[GUI 설정](../../configs/fma/gui.toml)의 `bundles`에 등록할 bundle 경로와 device를 지정한다. `manifest`는 선택 사항이며 **평가곡 데이터가 없어도 업로드 모드는 실행**된다. Streamlit이 출력하는 로컬 URL을 브라우저로 연다. 실제 학습 후에는 기본 demo 경로를 해당 run·데이터셋으로 바꾼다. 사전 계산 설명·성능표 연결은 후속 작업이다.
+프로젝트 루트에서 위 명령을 실행하고 터미널에 표시된 로컬 URL을 연다. GUI는 등록된 모델 번들을 불러와 바로 음원 분석을 시작한다. 다른 학습 모델을 사용하려면 [GUI 설정](../../configs/fma/gui.toml)의 `bundles`에 번들 폴더를 추가하고 왼쪽 **분석 모델 묶음**에서 선택한다.
 
-1. 평가곡 또는 업로드 음원을 선택하고 장르·30초 구간을 확인한다.
-2. 예측을 실행해 모델 이름·로그 출력·역변환값·QA를 확인한다.
-3. SHAP·Grad-CAM·IG 중 지원 방법을 선택하고 설명 계산을 실행한다.
-4. 지도·특성 기여·중요 구간의 재생·IG 수렴 상태를 확인한다.
-5. 보고서를 다운로드하고 CLI 결과와 같은 입력 hash·예측인지 확인한다.
+1. 왼쪽에서 **평가곡 선택**으로 곡을 고르거나 **내 음원 업로드**에 MP3·WAV·FLAC 파일을 넣는다. 업로드한 곡은 기본적으로 중앙 30초를 분석한다. 장르나 시작 위치를 바꾸면 다시 예측한다.
+2. 첫 카드에서 **예상 재생 수**를 확인한다. 모델과 같은 FMA 학습곡 기록이 있으면 예측값이 **상위 몇 %**에 해당하는지와 비교곡 중앙값을 표시한다. 평가곡에는 실제 재생 수도 함께 표시한다.
+3. CNN·결합 모델에서는 **모델이 주목한 구간**을 확인한다. 시간 그래프가 강조한 1초를 앞뒤 1초와 함께 들을 수 있다.
+4. SHAP·Integrated Gradients가 필요하면 **추가 설명 계산**을 열어 실행한다. **예측 근거 자세히 보기**에서 지도, 특성 기여도, 검증 기록을 확인하고 보고서를 내려받는다.
 
-모델별 실제 소요 시간은 pilot 후 기록한다. 설명 계산은 단계별 상태·취소·부분 결과를 제공하며 모델·구간 변경 시 이전 결과를 초기화한다. **취소·timeout은 처리 단계와 설명 방법 경계에서 반영**된다. 단일 native 디코딩/기울기 연산의 강제 중단과 자동 GPU→CPU 재시도는 미구현이다. 메모리 부족 시 설정을 줄이거나 CPU로 재실행한다.
+모델별 학습 시간·메모리는 [pilot 결과](fma-qa-pilot-results.md)에 기록했다. 업로드 추론과 각 설명의 cold/warm 지연시간은 후속 실제 모델 시연에서 측정한다. 설명 계산은 단계별 상태·취소·부분 결과를 제공하며 모델·구간 변경 시 이전 결과를 초기화한다. **취소·timeout은 처리 단계와 설명 방법 경계에서 반영**된다. 단일 native 디코딩/기울기 연산의 강제 중단과 자동 GPU→CPU 재시도는 미구현이다. 메모리 부족 시 설정을 줄이거나 CPU로 재실행한다.
 
 ## 7. 테스트와 검증 범위
 

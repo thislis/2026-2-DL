@@ -94,3 +94,22 @@ def test_small_subset_zero_target_and_crosssplit_leakage_policy(tmp_path, monkey
     provenance = json.loads((destination / "provenance.json").read_text(encoding="utf-8"))
     assert provenance["official_features"]["columns"] == 518
     assert provenance["source"] == "synthetic"
+
+    # Parallel execution must preserve the exact cohort and exclusion policy.
+    config.write_text(config.read_text(encoding="utf-8") + "workers=4\n", encoding="utf-8")
+    parallel = prepare(config, "audited-parallel")
+    pd.testing.assert_frame_equal(manifest, pd.read_parquet(parallel / "manifest.parquet"))
+    pd.testing.assert_frame_equal(pd.read_csv(destination / "exclusions.csv"),
+                                  pd.read_csv(parallel / "exclusions.csv"))
+    assert {"source_sample_rate", "rms", "clipping_ratio", "silence_ratio"}.issubset(manifest.columns)
+    assert (manifest.source_sample_rate == 22050).all()
+    assert np.isfinite(manifest[["rms", "clipping_ratio", "silence_ratio"]]).all().all()
+
+
+@pytest.mark.parametrize("workers", [0, -1, 33, 1.5, True])
+def test_invalid_workers_fail_before_reading_data(tmp_path, workers):
+    config = tmp_path / "data.toml"
+    value = str(workers).lower()
+    config.write_text(f"workers={value}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="workers"):
+        prepare(config, "invalid-workers")

@@ -1,0 +1,30 @@
+{
+  "preview": {
+    "title": "새벽의 드라이브 · 예시 트랙",
+    "track_id": 900001,
+    "comparison_counts": [210, 330, 480, 570, 680, 720, 840, 910, 990, 1040, 1110, 1190, 1300, 1460, 1580, 1740, 2080, 2510, 3890, 5400]
+  },
+  "scores": [
+    {"family":"fusion","seed":42,"rmse_log":0.3162,"mae_log":0.3,"r2_log":0.9,"spearman":1,"n_tracks":2,"n_artists":2,"mae_count":1004.1},
+    {"family":"lightgbm","seed":42,"rmse_log":0.6325,"mae_log":0.6,"r2_log":0.6,"spearman":1,"n_tracks":2,"n_artists":2,"mae_count":2007.7}
+  ],
+  "genres": [
+    {"family":"fusion","seed":42,"genre":"Rock","rmse_log":0.4,"mae_log":0.4,"n_tracks":1,"n_artists":1,"mae_count":539.35},
+    {"family":"lightgbm","seed":42,"genre":"Rock","rmse_log":0.8,"mae_log":0.8,"n_tracks":1,"n_artists":1,"mae_count":1343.97},
+    {"family":"fusion","seed":42,"genre":"Folk","rmse_log":0.2,"mae_log":0.2,"n_tracks":1,"n_artists":1,"mae_count":1468.84},
+    {"family":"lightgbm","seed":42,"genre":"Folk","rmse_log":0.4,"mae_log":0.4,"n_tracks":1,"n_artists":1,"mae_count":2671.42}
+  ],
+  "summary":{"status":"complete","representatives":1,"tree_family":"lightgbm","failed_explanations":0,"nonconverged_explanations":1,"zero_gradcam":0},
+  "cases":[{"track_id":900001,"genre":"Rock","case":"large_absolute_error","predicted_log_listens":7.4,"log_listens":7.0,"abs_error_log":0.4}],
+  "diagnostics":[
+    {"track_id":900001,"seed":42,"method":"tree-shap","status":"completed","converged":true,"delta":0.000001},
+    {"track_id":900001,"seed":42,"method":"group-shap","status":"completed","converged":true,"delta":0.000003},
+    {"track_id":900001,"seed":42,"method":"gradcam","status":"completed","all_zero":false},
+    {"track_id":900001,"seed":42,"method":"ig-silence-64","status":"completed","converged":false,"delta":0.032},
+    {"track_id":900001,"seed":42,"method":"ig-silence-128","status":"completed","converged":true,"delta":0.002},
+    {"track_id":900001,"seed":42,"method":"ig-train_mean-128","status":"completed","converged":true,"delta":0.004}
+  ],
+  "stability":[{"method":"ig","dimension":"baseline","condition":"steps=128","accepted":1,"attempted":1,"mean_pearson":0.81,"mean_top_overlap":0.67}],
+  "deletion":[{"method":"gradcam","scope":"positive","baseline":"silence","fraction":0.1,"n":1,"mean_top":0.18,"mean_random":0.05,"mean_low":0.01}],
+  "randomization":[{"method":"gradcam","stage":"head","n":1,"mean_pearson":0.12,"mean_top_overlap":0.22}]
+}

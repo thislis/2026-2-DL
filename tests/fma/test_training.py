@@ -60,6 +60,37 @@ def test_rf_train_reload_and_common_cohort(processed):
         evaluate("rf")
 
 
+def test_epoch_restart_matches_uninterrupted_training(processed, monkeypatch):
+    import torch
+    from music_popularity.fma import training
+
+    torch.set_num_threads(1)
+    config = {"kind": "ft", "d_token": 8, "n_heads": 2, "n_blocks": 1, "dropout": 0.2,
+              "training": {"epochs": 3, "batch_size": 4, "background_size": 2}}
+    train(config, "tiny", "continuous", seed=7)
+    original = training._write_epoch_checkpoint
+    saved_epochs = []
+
+    def interrupt(path, state):
+        original(path, state)
+        saved_epochs.append(state["epoch"])
+        if len(saved_epochs) == 1:
+            raise InterruptedError()
+
+    monkeypatch.setattr(training, "_write_epoch_checkpoint", interrupt)
+    with pytest.raises(InterruptedError):
+        train(config, "tiny", "resumed", seed=7)
+    train(config, "tiny", "resumed", seed=7)
+    assert saved_epochs == [1, 2, 3]
+    reference, _, _ = load_run("continuous")
+    resumed, _, _ = load_run("resumed")
+    for name, tensor in reference.state_dict().items():
+        torch.testing.assert_close(tensor, resumed.state_dict()[name], atol=0, rtol=0)
+    for name in ("train_mse_log", "validation_rmse_log"):
+        np.testing.assert_array_equal(pd.read_csv("runs/continuous/history.csv")[name],
+                                      pd.read_csv("runs/resumed/history.csv")[name])
+
+
 def test_ft_one_epoch_checkpoint(processed):
     torch = pytest.importorskip("torch")
     torch.set_num_threads(1)

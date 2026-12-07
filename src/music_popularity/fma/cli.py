@@ -18,6 +18,8 @@ def _parser():
         p = sub.add_parser(name)
         p.add_argument("--config", type=Path, required=True)
         p.add_argument("--dataset", required=True)
+        if name == "extract":
+            p.add_argument("--workers", type=int, default=1, help="특성 추출 thread 수 (기본 1)")
     p = sub.add_parser("train")
     p.add_argument("--config", type=Path, required=True)
     p.add_argument("--dataset", required=True)
