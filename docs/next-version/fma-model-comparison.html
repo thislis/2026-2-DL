@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FMA Medium · 재생 수 예측 모델 비교</title>
+  <style>
+    :root { color-scheme: light; --ink: #18342e; --muted: #4f635c; --green: #08644d; --line: #dbe3dd; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fafbf8; color: var(--ink); font: 16px/1.5 Inter, "Malgun Gothic", sans-serif; word-break: keep-all; }
+    main { max-width: 960px; margin: auto; padding: 40px 28px 28px; }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1 { margin: 3px 0 8px; font-size: clamp(27px, 4vw, 40px); line-height: 1.2; letter-spacing: -.05em; }
+    header p, footer, .input { color: var(--muted); }
+    header small { color: var(--green); font-weight: 700; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); margin: 24px 0; padding: 18px 0; background: #eaf2ec; border-radius: 10px; }
+    .summary div { padding: 0 22px; }
+    .summary div + div { border-left: 1px solid #c7d9cd; }
+    dt, .input, footer { font-size: 13px; }
+    dd { font-size: 15px; }
+    dd strong { display: block; font-size: clamp(22px, 3vw, 31px); color: var(--green); font-variant-numeric: tabular-nums; }
+    h2 { font-size: 18px; margin-bottom: 8px; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    td, th { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th:first-child, th:nth-child(2), td.input { text-align: left; }
+    thead th { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+    tbody th { font-weight: 600; }
+    .point { position: relative; display: inline-block; width: 65px; height: 2px; margin-left: 9px; background: #d5dfd8; vertical-align: middle; }
+    .point::after { content: ""; position: absolute; left: var(--x); top: 50%; transform: translate(-50%, -50%); width: 7px; height: 7px; border-radius: 50%; background: #508171; }
+    td.best { color: var(--green); font-weight: 750; }
+    .gui { color: var(--green); font-size: 11px; margin-left: 5px; }
+    aside { margin: 16px 0 10px; padding-left: 12px; border-left: 3px solid #94bda7; font-size: 14px; }
+    .interpretation { margin: 22px 0; font-size: 14px; }
+    .methods { margin: 10px 0; }
+    .methods div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .methods dt { font-size: 14px; font-weight: 650; }
+    .methods dd { font-size: 14px; }
+    details { margin: 16px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; }
+    summary { cursor: pointer; font-weight: 650; color: var(--green); }
+    details p, details ul { margin: 8px 0; font-size: 14px; }
+    details ul { padding-left: 22px; }
+    footer { font-size: 12px; }
+    a { color: var(--green); }
+    @media (max-width: 650px) {
+      main { padding: 24px 16px; }
+      .summary div { padding: 0 8px; }
+      .summary dt, .summary dd { font-size: 12px; }
+      .methods div { grid-template-columns: 1fr; gap: 2px; }
+      .point { display: none; }
+    }
+    @media print {
+      @page { margin: 12mm; }
+      main { padding: 0; }
+      body { background: white; }
+      tr, .summary { break-inside: avoid; }
+      .point { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <small>FMA Medium</small>
+    <h1>재생 수 예측 모델 비교</h1>
+    <p>공식 분할 · 학습 18,002곡 · 검증 2,189곡 · 테스트 2,242곡 · 3개 seed 평균</p>
+  </header>
+  <dl class="summary">
+    <div><dt>로그 오차 최저</dt><dd><strong>0.8894</strong>LightGBM · 통계 148개 + 장르</dd></div>
+    <div><dt>재생 수 오차 최소</dt><dd><strong>1,832회</strong>CNN · Mel + 장르</dd></div>
+    <div><dt>인기 순위 상관 최고</dt><dd><strong>0.3618</strong>랜덤 포레스트 · 통계 148개 + 장르</dd></div>
+  </dl>
+  <h2 id="comparison">테스트 성능</h2>
+  <div class="scroll" role="region" aria-labelledby="comparison" tabindex="0">
+    <table aria-labelledby="comparison">
+      <thead><tr><th scope="col">모델</th><th scope="col">입력</th><th scope="col">RMSE-log ↓</th><th scope="col">평균 오차(회) ↓</th><th scope="col">재생 수 오차율 ↓</th><th scope="col">순위 상관 ↑</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">LightGBM</th><td class="input">음향 통계 148개 + 장르</td><td class="best">0.8894<i aria-hidden="true" class="point" style="--x:15.6%"></i></td><td>1,836.1</td><td>72.94%</td><td>0.3474</td></tr>
+        <tr><th scope="row">FT · CNN 가중 평균</th><td class="input">두 모델의 예측값</td><td>0.8936<i aria-hidden="true" class="point" style="--x:22.7%"></i></td><td>1,835.0</td><td>72.90%</td><td>0.3571</td></tr>
+        <tr><th scope="row">랜덤 포레스트</th><td class="input">음향 통계 148개 + 장르</td><td>0.8951<i aria-hidden="true" class="point" style="--x:25.1%"></i></td><td>1,858.5</td><td>73.83%</td><td class="best">0.3618</td></tr>
+        <tr><th scope="row">LightGBM</th><td class="input">공식 음향 통계 518개 + 장르</td><td>0.8965<i aria-hidden="true" class="point" style="--x:27.6%"></i></td><td>1,861.2</td><td>73.93%</td><td>0.3501</td></tr>
+        <tr><th scope="row">CNN + FT 결합<span class="gui">GUI</span></th><td class="input">Mel + 음향 통계 148개 + 장르</td><td>0.8972<i aria-hidden="true" class="point" style="--x:28.7%"></i></td><td>1,846.1</td><td>73.34%</td><td>0.3574</td></tr>
+        <tr><th scope="row">CNN</th><td class="input">Mel + 장르</td><td>0.8974<i aria-hidden="true" class="point" style="--x:29.1%"></i></td><td class="best">1,832.3</td><td class="best">72.79%</td><td>0.3524</td></tr>
+        <tr><th scope="row">축소 장르 평균</th><td class="input">장르</td><td>0.8983<i aria-hidden="true" class="point" style="--x:30.5%"></i></td><td>1,849.3</td><td>73.46%</td><td>0.3414</td></tr>
+        <tr><th scope="row">FT Transformer</th><td class="input">음향 통계 148개 + 장르</td><td>0.9099<i aria-hidden="true" class="point" style="--x:49.8%"></i></td><td>1,905.2</td><td>75.68%</td><td>0.3516</td></tr>
+        <tr><th scope="row">CNN</th><td class="input">Mel</td><td>0.9122<i aria-hidden="true" class="point" style="--x:53.7%"></i></td><td>1,836.4</td><td>72.95%</td><td>0.2275</td></tr>
+        <tr><th scope="row">FT Transformer</th><td class="input">음향 통계 148개</td><td>0.9185<i aria-hidden="true" class="point" style="--x:64.1%"></i></td><td>1,864.9</td><td>74.08%</td><td>0.2092</td></tr>
+        <tr><th scope="row">학습 평균</th><td class="input">전체 평균</td><td>0.9328<i aria-hidden="true" class="point" style="--x:88.1%"></i></td><td>1,867.4</td><td>74.18%</td><td>정의되지 않음</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="input"><b>재생 수 오차율(WAPE)</b> = 평균 절대오차 ÷ 테스트곡의 평균 실제 재생 수 × 100. 2,242곡의 실제 재생 수는 평균 2,517.35회다. CNN의 평균 오차 1,832.3회는 이 값의 72.79%에 해당한다. 표는 세 seed에서 각각 계산한 지표의 평균이다.</p>
+  <aside><b>오디오를 더하면 예측이 좋아졌을까?</b> 음향 통계와 장르를 쓴 LightGBM이 주 지표에서 1위였다. FT에 오디오를 결합하면 RMSE-log가 0.9099에서 0.8972로 낮아졌지만, 차이의 95% 신뢰구간(−0.0280~+0.0035)은 0을 포함했다.</aside>
+  <p class="input">점은 RMSE-log 0.88~0.94 범위의 위치를 나타낸다. 평균 오차는 실제 재생 수와의 절대 차이이며, 순위 상관은 Spearman 계수다.</p>
+  <details id="acoustic-features">
+    <summary>모델에 사용한 음향 통계 펼쳐보기 · T148과 T518</summary>
+    <p><b>GUI 결합 모델의 T148</b>은 30초 클립의 유효 구간에서 아래 74개 성분의 시간 평균과 표준편차를 구한 148개 값이다. 장르는 별도 입력이다.</p>
+    <ul>
+      <li><b>크로마 · 72개.</b> 옥타브가 다른 같은 음을 묶어 12개 음높이 계열의 강도를 본다. STFT, CQT, 시간 변화를 부드럽게 한 CENS 세 방식으로 각각 24개 값을 얻는다.</li>
+      <li><b>MFCC · 40개.</b> 스펙트럼의 전체적인 모양을 요약해 음색을 나타내는 계수 20개를 사용한다.</li>
+      <li><b>Tonnetz · 12개.</b> 음 사이의 화성 관계를 나타내는 좌표 6개를 사용한다.</li>
+      <li><b>스펙트럼 대비 · 14개.</b> 7개 주파수 대역에서 강한 성분과 약한 성분의 차이를 측정한다.</li>
+      <li><b>신호 세기와 주파수 분포 · 각 2개.</b> RMS는 신호의 세기, 영교차율은 파형 부호가 바뀌는 빈도다. 스펙트럼 중심과 대역폭은 주파수 분포의 중심과 퍼짐을, 롤오프는 누적 스펙트럼 크기가 전체의 85%에 도달하는 주파수를 나타낸다.</li>
+    </ul>
+    <p><b>공식 LightGBM 비교 모델의 T518</b>은 FMA가 제공하는 같은 계열의 74개 성분에 평균·표준편차·중앙값·최솟값·최댓값·왜도·첨도 7가지를 적용한 518개 값이다. <a href="../../models/fma/fusion-s42/feature_schema.json">T148 입력 열 목록</a> · <a href="fma-t518-results.md">T518 실험 설명</a></p>
+  </details>
+
+  <section class="interpretation" aria-labelledby="feedback">
+    <h2 id="feedback">곡별 피드백에 오디오가 필요한 이유</h2>
+    <p>재생 수 예측에는 음원에서 추출한 통계 148개와 장르만으로도 좋은 결과를 얻었다. 다만 곡 전체의 평균이나 분산만으로는 특정 소리가 <b>언제</b> 나타났는지 알기 어렵다. 결합 모델의 CNN은 음원을 시간·주파수별로 펼친 Mel 스펙트로그램을 읽으므로, 예측에 기여한 구간을 찾아 원음으로 다시 들을 수 있다.</p>
+  </section>
+  <section class="interpretation" aria-labelledby="xai">
+    <h2 id="xai">GUI의 세 설명은 무엇을 보여주나?</h2>
+    <p>GUI 기본 모델(seed 42)을 선택하면 <b>예상 재생 수와 세 설명 모두 같은 결합 모델</b>에서 나온다. 구간을 강조할 때도 결합 모델의 최종 예측을 기준으로 내부 CNN의 반응을 계산한다.</p>
+    <dl class="methods">
+      <div><dt>Grad-CAM</dt><dd>이 곡의 음향 통계와 장르를 고정하고, 예측을 높이는 방향으로 CNN이 강하게 반응한 시간·주파수 영역을 강조한다. GUI의 ‘모델이 주목한 구간’은 이 지도에서 고른다.</dd></div>
+      <div><dt>Integrated Gradients</dt><dd>음향 통계와 장르를 고정하고, 무음 또는 학습 평균을 기준으로 이 곡의 예측이 얼마나 달라졌는지 시간·주파수별로 나눈다. 양수와 음수는 각각 예측을 높이거나 낮추는 방향을 뜻한다.</dd></div>
+      <div><dt>그룹 SHAP</dt><dd>이 곡의 오디오 표현을 고정하고, 학습 표본을 기준으로 음향 통계 그룹과 장르가 예측을 각각 어느 방향으로 얼마나 움직였는지 추정한다.</dd></div>
+    </dl>
+    <p>세 방법은 서로 다른 기준에서 계산하므로 값을 합쳐 ‘오디오 60%, 통계 40%’처럼 해석할 수 없다.</p>
+  </section>
+  <section class="interpretation" aria-labelledby="editing">
+    <h2 id="editing">청취 구간을 편집 피드백으로 연결하려면</h2>
+    <p><b>현재 GUI</b>에서는 강조된 구간을 앞뒤 맥락과 함께 들을 수 있다. <b>후속 기능</b>으로는 해당 구간의 고역 에너지 등을 주변 구간과 비교해 청취 포인트를 제시하고, 사용자가 EQ를 조절한 사본과 원본을 번갈아 듣는 흐름을 제안한다. 두 버전을 같은 모델로 다시 분석하면 편집에 따른 예측 변화를 확인할 수 있다. 실제 청취자가 편집본을 더 많이 재생하는지는 별도 검증이 필요하다.</p>
+  </section>
+  <footer><a href="fma-full-model-results.md">상세 결과</a> · <a href="fma-full-model-protocol.md">실험 방법</a> · <a href="fma-explanation-results.md">설명 검증 결과</a></footer>
+</main>
+</body>
+</html>
