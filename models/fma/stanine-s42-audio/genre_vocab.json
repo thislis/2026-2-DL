@@ -1,0 +1,19 @@
+{
+  "UNK": 0,
+  "Blues": 1,
+  "Classical": 2,
+  "Country": 3,
+  "Easy Listening": 4,
+  "Electronic": 5,
+  "Experimental": 6,
+  "Folk": 7,
+  "Hip-Hop": 8,
+  "Instrumental": 9,
+  "International": 10,
+  "Jazz": 11,
+  "Old-Time / Historic": 12,
+  "Pop": 13,
+  "Rock": 14,
+  "Soul-RnB": 15,
+  "Spoken": 16
+}

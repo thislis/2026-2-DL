@@ -36,8 +36,11 @@ def count_label(value):
     return f"{max(0, value):,.0f}회" if value is not None and np.isfinite(value) else "계산 불가"
 
 
-def estimate_card(title, count, reference=None, actual=None, genre=None):
+def estimate_card(title, count, reference=None, actual=None, genre=None, *, interval=None):
     compare = ""
+    range_label = ""
+    if interval:
+        range_label = (f'<span>예측 범위 {count_label(interval["lower"])} ~ {count_label(interval["upper"])}</span>')
     if reference is not None and len(reference) and count is not None and np.isfinite(count):
         top = 100 * (len(reference) - np.searchsorted(reference, count, side="left")) / len(reference)
         rank = "상위 1% 이내" if top < 1 else f"상위 {int(np.ceil(top))}%"
@@ -50,6 +53,10 @@ def estimate_card(title, count, reference=None, actual=None, genre=None):
         details.append(f"비교곡 중앙값 {count_label(np.median(reference))}")
     if actual is not None:
         details.append(f"이 곡의 실제 기록 {count_label(actual)}")
+    if interval:
+        details.append(f'목표 포함률 {interval["target_coverage"]:.0%} · 보정에 쓰지 않은 FMA 아티스트의 '
+                       f'{interval["evaluation_tracks"]:,}곡 중 실제 재생 수 포함 {interval["evaluation_coverage"]:.1%} · '
+                       f'실제 재생 수 상위 10% 곡에서는 {interval["top_decile_coverage"]:.1%}')
     st.html(f"""<style>
     .track-result {{background:#102d2b;color:#fcfbef;padding:clamp(20px,3vw,40px);border-radius:18px;margin-bottom:14px;}}
     .track-result h2 {{color:#fcfbef;margin:0 0 20px;padding:0;font-size:clamp(20px,2.4vw,32px);overflow-wrap:anywhere}}
@@ -60,7 +67,7 @@ def estimate_card(title, count, reference=None, actual=None, genre=None):
     .track-result .position i {{position:absolute;top:50%;transform:translate(-50%,-50%);background:#ddff94;border:2px solid #102d2b;border-radius:50%;width:14px;height:14px}}
     .track-result .ends {{display:flex;justify-content:space-between}} .track-result .ends span {{font-size:12px}}
     </style><div class="track-result"><h2>{escape(title)}</h2><div class="metrics"><section>
-    <small>예상 재생 수</small><strong>{count_label(count)}</strong>
+    <small>예상 재생 수</small><strong>{count_label(count)}</strong>{range_label}
     <span>{escape(genre or "장르 미지정")} · FMA 누적 청취 기준</span></section>{compare}</div></div>""")
     if details:
         st.caption("　·　".join(details))

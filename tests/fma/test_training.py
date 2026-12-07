@@ -60,13 +60,16 @@ def test_rf_train_reload_and_common_cohort(processed):
         evaluate("rf")
 
 
-def test_epoch_restart_matches_uninterrupted_training(processed, monkeypatch):
+@pytest.mark.parametrize("loss_name,history_column", [
+    ("log_mse", "train_mse_log"), ("count_mae", "train_count_mae_scaled"),
+])
+def test_epoch_restart_matches_uninterrupted_training(processed, monkeypatch, loss_name, history_column):
     import torch
     from music_popularity.fma import training
 
     torch.set_num_threads(1)
     config = {"kind": "ft", "d_token": 8, "n_heads": 2, "n_blocks": 1, "dropout": 0.2,
-              "training": {"epochs": 3, "batch_size": 4, "background_size": 2}}
+              "training": {"epochs": 3, "batch_size": 4, "background_size": 2, "loss": loss_name}}
     train(config, "tiny", "continuous", seed=7)
     original = training._write_epoch_checkpoint
     saved_epochs = []
@@ -86,7 +89,7 @@ def test_epoch_restart_matches_uninterrupted_training(processed, monkeypatch):
     resumed, _, _ = load_run("resumed")
     for name, tensor in reference.state_dict().items():
         torch.testing.assert_close(tensor, resumed.state_dict()[name], atol=0, rtol=0)
-    for name in ("train_mse_log", "validation_rmse_log"):
+    for name in (history_column, "validation_rmse_log"):
         np.testing.assert_array_equal(pd.read_csv("runs/continuous/history.csv")[name],
                                       pd.read_csv("runs/resumed/history.csv")[name])
 

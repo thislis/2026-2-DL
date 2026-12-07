@@ -33,7 +33,8 @@ def _figure(method, result):
         ax.barh(np.arange(len(order)), values[order], color=np.where(values[order] >= 0, "#b9363c", "#315ea8"))
         ax.set_yticks(np.arange(len(order)), [names[i] for i in order], fontsize=7)
         ax.axvline(0, color="#555", linewidth=.7)
-        ax.set_xlabel("Contribution to predicted log1p(listens)")
+        ax.set_xlabel("Contribution to expected grade" if result.get("unit") == "expected_grade"
+                      else "Contribution to predicted log1p(listens)")
     elif values.ndim == 2:
         if method == "ig":
             bound = max(float(np.max(np.abs(values))), 1e-12)
@@ -88,16 +89,21 @@ def export_report(prediction, explanations=None, output=None):
         files["explanations/arrays.npz"] = buffer.getvalue()
     table = io.StringIO(newline="")
     writer = csv.writer(table)
-    writer.writerow(["method", "feature", "contribution_log_listens"])
+    ordinal = prediction.get("target") == "stanine_grade"
+    writer.writerow(["method", "feature", "contribution_expected_grade" if ordinal else "contribution_log_listens"])
     writer.writerows(rows)
     files["explanations/feature-contributions.csv"] = table.getvalue().encode("utf-8-sig")
     files["explanations/manifest.json"] = _encode_json(compact)
+    description = ("FMA 카탈로그 기준 예상 인기 등급을 표시합니다. 설명의 기준 출력은 기대 등급입니다. "
+                   "음원 설명은 정형 입력을 고정하며 음향 통계 설명은 오디오를 고정합니다."
+                   if ordinal else
+                   "수집 시점의 관측 청취 카운터에 대한 모델 예측입니다. 실제 음악 수정의 인과 효과가 아닙니다. "
+                   "조건부 SHAP과 오디오 IG를 합쳐 전체 예측 분해로 해석하지 않습니다.")
     document = ('<!doctype html><html lang="ko"><meta charset="utf-8"><title>FMA 분석 보고서</title>'
                 '<style>body{max-width:1100px;margin:35px auto;font:16px/1.6 sans-serif;padding:0 20px}'
                 'pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f8;padding:16px}'
                 'img{max-width:100%}</style><h1>FMA 음악 예측·설명</h1>'
-                '<p>수집 시점의 관측 청취 카운터에 대한 모델 예측입니다. 실제 음악 수정의 인과 효과가 아닙니다. '
-                '조건부 SHAP과 오디오 IG를 합쳐 전체 예측 분해로 해석하지 않습니다.</p>'
+                f'<p>{description}</p>'
                 '<h2>예측·입력 기록</h2><pre>' + html.escape(_encode_json(prediction).decode()) + '</pre>'
                 + ''.join(sections) + '</html>')
     files["report.html"] = document.encode("utf-8")

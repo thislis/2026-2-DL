@@ -1,0 +1,5 @@
+bundles = ["runs/fma-performance-v2-loss/s42-count_mae/bundle"]
+interval_profile = "runs/fma-performance-v2-loss/s42-count_mae/intervals.json"
+device = "cpu"
+manifest = "data/processed/fma-medium-v1/manifest.parquet"
+track_catalog = "data/raw/fma/fma_metadata/tracks.csv"

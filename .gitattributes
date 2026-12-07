@@ -1,2 +1,3 @@
 # Bundle checksums cover the original file bytes, including line endings.
 models/fma/fusion-s42/** -text
+models/fma/stanine-s42-audio/** -text

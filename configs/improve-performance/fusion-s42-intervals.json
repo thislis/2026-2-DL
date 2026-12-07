@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "model_id": "fma-full-v1-fusion-s42",
+  "bundle_signature": "9113b4c3d7bbf8c254ab1714c14f17bbe61c7955e911e33b8d3fcfa77382348f",
+  "target_coverage": 0.9,
+  "method": "hierarchical_absolute_log_residual",
+  "split": "official_test_by_artist_sha256_fma-interval-v1",
+  "calibration_tracks": 1145,
+  "calibration_artists": 158,
+  "modes": {
+    "known_genre": {
+      "radius": 1.461341960578661,
+      "evaluation": {
+        "tracks": 1097,
+        "artists": 158,
+        "coverage": 0.9225159525979946,
+        "artist_mean_coverage": 0.9215607962002386,
+        "mean_width_count": 5896.625341841385,
+        "median_width_count": 4374.0,
+        "top_decile_tracks": 110,
+        "top_decile_coverage": 0.42727272727272725
+      }
+    },
+    "unknown_genre": {
+      "radius": 1.703680299511026,
+      "evaluation": {
+        "tracks": 1097,
+        "artists": 158,
+        "coverage": 0.9562443026435734,
+        "artist_mean_coverage": 0.9414707941832234,
+        "mean_width_count": 6418.985414767548,
+        "median_width_count": 6312.0,
+        "top_decile_tracks": 110,
+        "top_decile_coverage": 0.5636363636363636
+      }
+    }
+  }
+}
