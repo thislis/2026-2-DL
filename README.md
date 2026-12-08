@@ -24,6 +24,6 @@
 |---|---|
 | PoC | [실행 가이드](docs/PoC/run-guide.md) · [구현 계획과 모델 구조](docs/PoC/implementation-plan.md) |
 | Spotify 후속 설계 | [실행 및 산출물 계획](docs/next-version/execution-plan.md) |
-| FMA 오디오·XAI 버전 (개발 중) | [실행 가이드](docs/next-version/fma-run-guide.md) · [구현 현황](docs/next-version/implementation-status.md) · [QA·pilot 실측 결과](docs/next-version/fma-qa-pilot-results.md) · [모델·설명·GUI 구현 계획](docs/next-version/fma-audio-xai-implementation-plan.md) · [연구 설계 원안](docs/next-version/FMA_Music_Popularity_Implementation_Plan_KO.md) |
+| FMA 오디오·XAI 버전 (개발 중) | [실행 가이드](docs/next-version/fma-run-guide.md) · [구현 현황](docs/next-version/implementation-status.md) · [QA·pilot 실측 결과](docs/next-version/fma-qa-pilot-results.md) · [모델·설명·GUI 구현 계획](docs/next-version/fma-audio-xai-implementation-plan.md) · [연구 설계 원안](docs/next-version/FMA_Music_Popularity_Implementation_Plan_KO.md) · [Music Style Transfer 연구 목록](docs/next-version/music-style-transfer-list.md) |
 | FMA 재생 수 예측 개선 버전 | [구현 계획](docs/improve-performance/implementation-plan.md) · [실행 가이드](docs/improve-performance/run-guide.md) · [실험 결과](docs/improve-performance/results.md) |
 | FMA Rankit·스테나인 인기 등급 버전 | [최종 비교 보고서 (HTML)](docs/stanine-and-Rankit/final-model-comparison.html) · [음원 GUI·학습 실행 가이드](docs/stanine-and-Rankit/run-guide.md) · [실험 결과](docs/stanine-and-Rankit/results.md) · [구현·실험 계획](docs/stanine-and-Rankit/implementation-plan.md) |
