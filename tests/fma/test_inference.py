@@ -129,6 +129,8 @@ def test_loaded_gui_renders_real_bundle_prediction(completed_run, tmp_path):
     # AppTest cannot upload files. Inject only the source selector and use the
     # real bundle, prediction service, result views, charts and report exporter.
     script = '''
+import hashlib
+import json
 import streamlit as st
 import numpy as np
 from types import SimpleNamespace
@@ -141,14 +143,17 @@ with np.load(bundle.path / "smoke_input.npz") as data:
 clip.source_hash = clip.clip_hash = "fixture"
 clip.segment_start_sec, clip.valid_samples, clip.sample_rate = 0., 661500, 22050
 clip.waveform, clip.genre, clip.qa = np.zeros(661500), "unknown", {}
-app._audio_source = lambda settings: (b"test", "fixture", 0., None, None)
+app._audio_source = lambda settings: (b"test", "fixture", 0., None, None, "fixture track")
 app._reset_for_input = lambda key: st.session_state.update(input_key=key)
+import hashlib
+request_key = hashlib.sha256(json.dumps([bundle.manifest, "fixture", 0., "unknown", "cpu"], sort_keys=True).encode()).hexdigest()
+st.session_state["input_key"] = request_key  # mark the injected input as already analysed
 st.session_state["clip"] = clip
 st.session_state["prediction"] = predict_clip(bundle, clip)
 app.main(CONFIG_PATH)
 '''.replace("BUNDLE_PATH", repr(str(output))).replace("CONFIG_PATH", repr(str(config)))
     app = AppTest.from_string(script).run(timeout=20)
     assert not app.exception
-    assert len(app.metric) == 2
+    assert any("예상 재생 수" in element.value for element in app.html)
     assert "합성 음원" in app.warning[0].value
     assert any(button.label == "보고서 만들기" for button in app.button)
