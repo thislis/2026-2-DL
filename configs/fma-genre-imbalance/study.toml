@@ -1,0 +1,24 @@
+# Shared by the eight stanine fits and the eight play-count fits.
+dataset = "data/processed/fma-medium-large-resplit-v2"
+packed_mels = "runs/fma-stanine-resplit-v2/mel-cache"
+output = "runs/fma-genre-imbalance"
+seeds = [42]
+cohort_seed = 42
+
+[training]
+epochs = 50
+batch_size = 16
+learning_rate = 0.0005
+encoder_learning_rate = 0.00005
+genre_dropout = 0.05
+weight_decay = 0.0001
+gradient_clip = 1.0
+
+[architecture]
+channels = [32, 64, 128, 128]
+d_token = 64
+n_blocks = 2
+n_heads = 4
+head_dim = 64
+dropout = 0.1
+include_genre = true
