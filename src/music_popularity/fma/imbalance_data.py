@@ -22,14 +22,17 @@ CAP_DIVISOR = 10
 TRACK_COLUMNS = ["track_id", "split", "genre", "listens", "stanine_grade"]
 
 
-def _outlier_reasons(training):
-    log_listens = np.log1p(training.listens.to_numpy(dtype=np.float64))
-    reasons = np.full(len(training), "", dtype=object)
+def genre_iqr_outliers(frame, values):
+    """Flag finite values within each genre, preserving the input row order."""
+    reasons = np.full(len(frame), "", dtype=object)
     thresholds = []
-    for genre, positions in training.groupby("genre", observed=True).indices.items():
-        values = log_listens[positions]
-        n_tracks = len(values)
-        q1, q3 = np.quantile(values, (0.25, 0.75), method="linear")
+    for genre, positions in frame.groupby("genre", observed=True).indices.items():
+        positions = positions[np.isfinite(values[positions])]
+        group = values[positions]
+        n_tracks = len(group)
+        if not n_tracks:
+            continue
+        q1, q3 = np.quantile(group, (0.25, 0.75), method="linear")
         iqr = q3 - q1
         lower = upper = None
         if n_tracks < 4:
@@ -40,13 +43,21 @@ def _outlier_reasons(training):
             status = "applied"
             lower = q1 - IQR_MULTIPLIER * iqr
             upper = q3 + IQR_MULTIPLIER * iqr
-            reasons[positions[values < lower]] = "outlier_lower"
-            reasons[positions[values > upper]] = "outlier_upper"
+            reasons[positions[group < lower]] = "outlier_lower"
+            reasons[positions[group > upper]] = "outlier_upper"
         thresholds.append({
-            "genre": genre, "training_tracks": n_tracks, "q1_log1p": q1, "q3_log1p": q3,
-            "iqr_log1p": iqr, "lower_log1p": lower, "upper_log1p": upper, "status": status,
+            "genre": genre, "tracks": n_tracks, "q1": q1, "q3": q3,
+            "iqr": iqr, "lower": lower, "upper": upper, "status": status,
         })
     return reasons, pd.DataFrame(thresholds)
+
+
+def _outlier_reasons(training):
+    reasons, thresholds = genre_iqr_outliers(training, np.log1p(training.listens.to_numpy(dtype=np.float64)))
+    return reasons, thresholds.rename(columns={
+        "tracks": "training_tracks", "q1": "q1_log1p", "q3": "q3_log1p",
+        "iqr": "iqr_log1p", "lower": "lower_log1p", "upper": "upper_log1p",
+    })
 
 
 def _cap_order(training, seed):

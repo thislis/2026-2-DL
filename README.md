@@ -22,6 +22,7 @@
 
 | 버전 | 문서 |
 |---|---|
+| 음악 데이터 탐색기 | [데이터셋 분포·이상치 및 단일 음원 Mel 분석 실행 가이드](docs/data-explorer/run-guide.md) |
 | PoC | [실행 가이드](docs/PoC/run-guide.md) · [구현 계획과 모델 구조](docs/PoC/implementation-plan.md) |
 | Spotify 후속 설계 | [실행 및 산출물 계획](docs/next-version/execution-plan.md) |
 | FMA 오디오·XAI 버전 (개발 중) | [실행 가이드](docs/next-version/fma-run-guide.md) · [구현 현황](docs/next-version/implementation-status.md) · [QA·pilot 실측 결과](docs/next-version/fma-qa-pilot-results.md) · [모델·설명·GUI 구현 계획](docs/next-version/fma-audio-xai-implementation-plan.md) · [연구 설계 원안](docs/next-version/FMA_Music_Popularity_Implementation_Plan_KO.md) · [Music Style Transfer 연구 목록](docs/next-version/music-style-transfer-list.md) |
