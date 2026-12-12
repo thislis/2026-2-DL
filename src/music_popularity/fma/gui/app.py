@@ -175,7 +175,8 @@ def _render_results(bundle, truth, title, settings, source):
     estimate_card(title, prediction.get("predicted_listens_inverse"), reference,
                   np.expm1(truth) if truth is not None else None,
                   clip.genre if clip.genre_id else None, interval=prediction.get("prediction_interval"))
-    editor.panel(bundle, source, clip, st.session_state.get("explanations"), settings["job_timeout_seconds"])
+    editor.panel(bundle, source, clip, st.session_state.get("explanations"), settings["job_timeout_seconds"],
+                 prediction=prediction)
     st.caption("모델이 분석한 모노 클립")
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))
     results = st.session_state.get("explanations", {}).get("methods", {})

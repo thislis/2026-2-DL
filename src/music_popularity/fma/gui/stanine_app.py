@@ -246,7 +246,7 @@ def main(bundle_path=None):
     if "job" in st.session_state:
         count_app._job_progress()
     if bundle.config["variant"] == "audio":
-        count_app.editor.panel(bundle, source, clip, {"methods": state["methods"]})
+        count_app.editor.panel(bundle, source, clip, {"methods": state["methods"]}, prediction=prediction)
     end = clip.segment_start_sec + clip.valid_samples / clip.sample_rate
     st.caption(f"분석한 음원 · 원곡 {clip.segment_start_sec:.1f}~{end:.1f}초")
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))

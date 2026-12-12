@@ -133,6 +133,7 @@ def render_pair(stems, args):
 
 def research_predictions(bundle, genre, target_genre, tracks, versions):
     """Keep the primary comparison at one label, optionally cross both audio and label."""
+    from music_popularity.fma.editing.genre_scores import decompose
     for name in (genre, target_genre):
         if name is not None and name != "unknown" and name not in bundle.genre_vocab:
             raise ValueError(f"모델에 등록된 장르 또는 unknown을 지정하세요. 입력값 {name!r}")
@@ -151,8 +152,7 @@ def research_predictions(bundle, genre, target_genre, tracks, versions):
         if name == "original":
             continue
         yg, yh = before[output], after[output]
-        effects[name] = dict(audio=yg - xg, label=xh - xg, audio_at_target=yh - xh,
-                             interaction=(yh - xh) - (yg - xg), total=yh - xg)
+        effects[name] = decompose(xg, xh, yg, yh)
     return dict(predictions=source, genre_comparison=dict(
         source_genre=genre, target_genre=target_genre, output=output,
         target_predictions=target, effects=effects,

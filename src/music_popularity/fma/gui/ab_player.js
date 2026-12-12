@@ -172,7 +172,7 @@ function playbackError() {
 
 const buttons = tracks.map((_, index) => {
   const button = document.createElement("button");
-  button.textContent = ["원곡", "A안", "B안"][index];
+  button.textContent = (config.transfer ? ["원곡", "변환곡"] : ["원곡", "A안", "B안"])[index];
   button.setAttribute("aria-pressed", String(index === selected));
   button.onclick = () => {
     selected = index;

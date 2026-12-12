@@ -11,7 +11,7 @@ import streamlit as st
 from ..editing.source import Audio
 
 
-def _player_html(tracks: list[Audio], start: float, end: float, key: str) -> str:
+def _player_html(tracks: list[Audio], start: float, end: float, key: str, *, transfer=False) -> str:
     if not 2 <= len(tracks) <= 3:
         raise ValueError("원곡과 편집본 한두 개를 선택하세요.")
     original = tracks[0]
@@ -36,7 +36,7 @@ def _player_html(tracks: list[Audio], start: float, end: float, key: str) -> str
     indices = np.arange(0, len(envelope), stride)
     peaks = np.add.reduceat(envelope, indices) / np.diff(indices, append=len(envelope))
     peaks /= max(peaks.max(), 1e-12)
-    config = dict(start=float(start), end=float(end), offset=float(original.start),
+    config = dict(start=float(start), end=float(end), offset=float(original.start), transfer=bool(transfer),
                   rate=int(rate), channels=original.pcm.shape[1], tracks=encoded,
                   peaks=peaks.round(4).tolist())
     script = Path(__file__).with_suffix(".js").read_text(encoding="utf-8")
@@ -46,8 +46,8 @@ def _player_html(tracks: list[Audio], start: float, end: float, key: str) -> str
             + "</script><script>" + script + "</script></body></html>")
 
 
-def render_player(tracks: list[Audio], start: float, end: float, *, key: str) -> None:
-    html = _player_html(tracks, start, end, key)
+def render_player(tracks: list[Audio], start: float, end: float, *, key: str, transfer=False) -> None:
+    html = _player_html(tracks, start, end, key, transfer=transfer)
     if hasattr(st, "iframe"):
         st.iframe(html, height="content", tab_index=0, alt="원곡과 편집본 비교 듣기")
     else:

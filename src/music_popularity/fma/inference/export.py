@@ -60,8 +60,22 @@ def export_report(prediction, explanations=None, output=None, *, comparison=None
     sections = []
     if comparison is not None:
         files["edits/comparison.json"] = _encode_json(comparison)
-        sections.append("<h2>편집 전후 비교</h2><pre>" +
-                        html.escape(files["edits/comparison.json"].decode()) + "</pre>")
+        if comparison.get("schema") == "genre-transfer/1":
+            scores = comparison["scores"]
+            field = scores["output"]
+            heading = "기대 등급" if field == "expected_grade" else "로그 재생 수"
+            table = [f"<h2>장르 변환 · {heading}</h2><p>음량 보정 후의 모델 반응입니다.</p>",
+                     "<table><tr><th>장르 설정</th><th>원곡</th><th>변환곡</th><th>차이</th></tr>"]
+            for item in scores["rows"]:
+                a, c = item["original"][field], item["converted"][field]
+                genre = "모름" if item["genre"] == "unknown" else html.escape(item["genre"])
+                table.append(f"<tr><td>{genre}</td><td>{a:.4f}</td><td>{c:.4f}</td><td>{c - a:+.4f}</td></tr>")
+            sections.append("".join(table) + "</table>")
+            sections.append("<details><summary>장르 변환 기록</summary><pre>" +
+                            html.escape(files["edits/comparison.json"].decode()) + "</pre></details>")
+        else:
+            sections.append("<h2>편집 전후 비교</h2><pre>" +
+                            html.escape(files["edits/comparison.json"].decode()) + "</pre>")
     advice = None
     if prediction.get("target") != "stanine_grade":
         advice = build_advice(explanations)

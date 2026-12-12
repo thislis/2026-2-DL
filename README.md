@@ -32,4 +32,6 @@
 | FMA 9등급 제외와 재생 수 분포 조정 | [학습·재개·평가 실행 가이드](docs/level9-get-out/run-guide.md) · [Experimental 학습곡 사용 여부를 포함한 비교 설계](docs/level9-get-out/implementation-plan.md) |
 | FMA 정제 데이터셋 | [정제 계획](docs/fma-normalized/plan.md) · [생성과 사용](docs/fma-normalized/run-guide.md) · [곡 수·분포·검증 결과](docs/fma-normalized/results.md) |
 | FMA normalized-v2.5 | [학습·검증·테스트에서 9등급을 제외한 데이터셋 생성과 사용](docs/normalized-v2.5/run-guide.md) |
+| FMA 아티스트 이력·구간별 전문가 모델 (개발 중) | [실행·재개 가이드](docs/fma-artist-moe/run-guide.md) · [예비 실험 결과](docs/fma-artist-moe/pilot-results.md) · [실험 및 구현 계획](docs/fma-artist-moe/experiment-plan.md) · [분포와 기존 실측 결과](docs/fma-artist-moe/research-summary.md) · [아티스트 100명 예비 조사](docs/fma-artist-moe/artist-history.md) · [모델 구조와 편집 설명](docs/fma-artist-moe/model-design.md) |
 | FMA 음원 편집 피드백 | [GUI 실행·편집·검증 결과](docs/audio-editing/run-guide.md) · [악기 분리·StemFX 준비](docs/audio-editing/model-setup.md) · [블라인드 청취 평가](docs/audio-editing/listening-guide.md) · [재편곡·선호 탐색 실험](docs/audio-editing/research-guide.md) · [구현 설계](docs/audio-editing/implementation-plan.md) · [방법 조사](docs/audio-editing/method-review.md) · [평가 계획](docs/audio-editing/evaluation-protocol.md) |
+| FMA 장르 변환 | [GUI 실행·원곡과 변환곡 비교](docs/genre-transfer/run-guide.md) · [음원과 장르 설정의 영향·검증 결과](docs/genre-transfer/validation.md) · [ACE-Step Cover 설치](docs/genre-transfer/cover-setup.md) |

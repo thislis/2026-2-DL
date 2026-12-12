@@ -39,7 +39,13 @@ def collect_edit(result):
     if not state or result["key"] != state.get("pending"):
         return
     state.pop("pending")
-    if result["kind"] == "parts":
+    if result["kind"] == "transfer":
+        state["transfer"] = result
+    elif result["kind"] == "transfer_xai":
+        current = state.get("transfer")
+        if current and current["key"] == result["key"]:
+            current["xai"][result["method"]] = result["explanation"]
+    elif result["kind"] == "parts":
         state["parts"] = result
     else:
         state["comparison"] = result
@@ -49,7 +55,8 @@ def collect_edit(result):
 def _start(key, kind, work, timeout):
     state = st.session_state["editor"]
     state["pending"] = key
-    state.pop("comparison", None)
+    if kind in ("parts", "comparison"):
+        state.pop("comparison", None)
     st.session_state.pop("report", None)
     st.session_state.pop("edit_error", None)
 
@@ -86,12 +93,12 @@ def _uploads(goal, prefix="edit_file_"):
         pair = ("drums", "rest")
     labels = [" + ".join(PART_NAMES[p] for p in pair), "보컬 · 드럼 · 베이스 · 나머지 악기"]
     if goal == "reference":
-        st.write("원곡 스템" if prefix == "edit_file_" else "참조곡 스템")
+        st.write("참조곡 스템" if prefix == "edit_ref_file_" else "원곡 스템")
         parts = FOUR_PARTS
     else:
         mode = st.radio("스템 구성", labels, horizontal=True, key="edit_layout_" + goal)
         parts = pair if mode == labels[0] else FOUR_PARTS
-    st.caption("원곡과 시작점, 길이, 채널 수, 샘플레이트가 같은 파일을 넣어 주세요.")
+    st.caption("해당 곡과 시작점, 길이, 채널 수, 샘플레이트가 같은 파일을 넣어 주세요.")
     files = {}
     columns = st.columns(2)
     for index, name in enumerate(parts):
@@ -299,12 +306,25 @@ def _display(result, key):
     return report
 
 
-def panel(bundle, source, clip, explanations, timeout=600):
+def panel(bundle, source, clip, explanations, timeout=600, *, prediction=None):
     """All caches containing PCM die with the input or the Streamlit session."""
     session = st.session_state
     old = session.pop("edit_report", None)
     try:
-        report = _controls(bundle, source, clip, explanations, timeout)
+        state = session.setdefault("editor", {})
+        if "audio" not in state:
+            state["audio"] = read_audio(source, clip.segment_start_sec)
+        pages = {"edit": "편집 제안", "transfer": "장르 변환"}
+        page = st.radio("음원 작업", list(pages), format_func=pages.get, horizontal=True,
+                        key="edit_workspace", label_visibility="collapsed",
+                        disabled="job" in session and session.get("job_kind") == "edit")
+        if session.get("edit_error"):
+            st.error(session["edit_error"])
+        if page == "transfer":
+            from .genre_panel import transfer_panel
+            report = transfer_panel(bundle, clip, prediction, state, timeout)
+        else:
+            report = _controls(bundle, clip, explanations, timeout)
     except (OSError, ValueError, RuntimeError) as exc:
         st.info(str(exc))
         report = None
@@ -315,16 +335,12 @@ def panel(bundle, source, clip, explanations, timeout=600):
         session.get("stanine_analysis", {}).pop("report", None)
 
 
-def _controls(bundle, source, clip, explanations, timeout):
+def _controls(bundle, clip, explanations, timeout):
     session = st.session_state
     state = session.setdefault("editor", {})
     busy = "job" in session
-    if "audio" not in state:
-        state["audio"] = read_audio(source, clip.segment_start_sec)
     audio = state["audio"]
     st.subheader("이 곡, 어떻게 손볼까?")
-    if session.get("edit_error"):
-        st.error(session["edit_error"])
     goal = st.radio("편집 목표", list(GOALS), format_func=GOALS.get, key="edit_goal",
                     horizontal=True, label_visibility="collapsed")
     observations = []

@@ -1,0 +1,20 @@
+# Equal draws per epoch. Stop on unweighted validation RMSE-log.
+dataset = "data/processed/normalized-v2.5"
+packed_dir = "runs/fma-stanine-resplit-v2/mel-cache"
+seed = 42
+epochs = 50
+draws_per_epoch = 28670
+batch_size = 16
+large_fraction = 0.30
+learning_rate = 0.0005
+weight_decay = 0.0001
+gradient_clip = 1.0
+genre_dropout = 0.05
+gate_weight = 0.2
+expert_weight = 0.2
+tweedie_power = 1.5
+augment = false
+
+[early_stopping]
+patience = 7
+min_delta = 0.001
