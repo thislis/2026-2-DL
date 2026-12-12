@@ -1,0 +1,1278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMA 누적 재생 수 예측 실험 결과 · 7개 모델 검증</title>
+<style>
+:root {
+  --ink: #192d36;
+  --muted: #536871;
+  --rule: #dbe2e2;
+  --paper: #f5f6f3;
+  --teal: #006f66;
+  --mint: #e1f3ec;
+  --orange: #b74420;
+  --blue: #515bb3;
+  --subtle: #f4f7f7;
+  --content: 1160px;
+}
+* { box-sizing: border-box }
+html { scroll-padding-top: 22px }
+body {
+  margin: 0;
+  font: 15px/1.66 "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.018em;
+}
+button, select { color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer }
+button { background: transparent; padding: 0; border: 0 }
+button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid #e79a48; outline-offset: 3px
+}
+a { color: var(--teal); text-underline-offset: 4px }
+strong, b, h1, h2, h3 { font-weight: 700 }
+h1, h2, h3, p, figure { margin: 0 }
+h1, h2, h3 { line-height: 1.35; letter-spacing: -.055em; text-wrap: balance }
+h1 { font-size: clamp(30px, 3.7vw, 46px) }
+h2 { font-size: clamp(23px, 2.2vw, 29px) }
+h3 { font-size: 18px }
+.shell { max-width: var(--content); width: calc(100% - 80px); margin: auto }
+.top { background: #fff; border-bottom: 1px solid var(--rule) }
+.top .shell, .brand, .links, .meta, .line, .legend, .pills, .form {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap
+}
+.top .shell { min-height: 66px; justify-content: space-between }
+.brand { gap: 11px; font-size: 16px; font-weight: 700; letter-spacing: -.035em }
+.brand small { color: var(--muted); font-weight: 500; border-left: 1px solid var(--rule); padding-left: 12px }
+.mark { display: inline-flex; height: 28px; align-items: center; gap: 3px }
+.mark i { border-radius: 3px; width: 4px; background: var(--teal); height: 9px }
+.mark i:nth-child(2) { height: 19px }
+.mark i:nth-child(3) { height: 28px }
+.mark i:nth-child(4) { height: 15px }
+.mark i:nth-child(5) { height: 22px }
+.links { gap: 25px; font-size: 13px; font-weight: 600 }
+.links a { text-decoration: none; color: var(--muted) }
+.links a:hover { color: var(--teal); text-decoration: underline }
+.print, select {
+  background: white; border: 1px solid #bfcacb; border-radius: 8px; padding: 8px 13px;
+  font-size: 13px; font-weight: 600; max-width: 100%
+}
+.print:hover, select:hover { border-color: var(--teal) }
+.intro { padding: 42px 0 28px }
+.meta { font-size: 13px; color: var(--muted); gap: 10px 16px; margin-bottom: 11px }
+.meta span:first-child { color: var(--teal); font-weight: 700 }
+.meta time { margin-left: auto }
+.lead { font-size: clamp(16px, 1.5vw, 19px); margin-top: 11px; line-height: 1.6; color: #324a55 }
+.lead b { color: var(--teal) }
+section { margin: 0 0 42px }
+.panel { background: #fff; border: 1px solid var(--rule); border-radius: 16px; padding: 27px 30px }
+.line { justify-content: space-between; align-items: flex-end; gap: 12px }
+.caption, figcaption, .note, summary, footer, .unit { font-size: 13px; line-height: 1.65; color: var(--muted) }
+.caption { margin-top: 6px; font-size: 14px }
+.unit { white-space: nowrap }
+.introgrid { display: grid; grid-template-columns: 1.06fr 1fr; gap: 36px; margin-top: 20px; align-items: center }
+.introgrid > *, .split > *, .detail-grid > *, .grade-layout > * { min-width: 0 }
+.grade-axis, .axis-label { font-weight: 600; color: var(--muted); font-size: 12px }
+.axis-label { margin-bottom: 12px }
+.scatter { margin: 0 12px 0 48px; position: relative; height: 265px; isolation: isolate }
+.x-grid, .y-grid { position: absolute; z-index: -1; font: 12px Arial,sans-serif; color: var(--muted) }
+.x-grid { border-left: 1px solid #e2e8e8; top: 0; bottom: 0 }
+.y-grid { border-bottom: 1px solid #e2e8e8; left: 0; right: 0 }
+.x-grid span, .y-grid span { position: absolute; white-space: nowrap }
+.x-grid span { top: calc(100% + 9px); transform: translateX(-50%) }
+.y-grid span { right: calc(100% + 10px); transform: translateY(-45%) }
+.shade { background: var(--mint); position: absolute; left: 0; bottom: 0; z-index: -2 }
+.cut { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #728e8b; z-index: -1 }
+.cut.horizontal { top: auto; right: 0; left: 0; border: 0; border-bottom: 1px dashed #728e8b }
+.dot {
+  position: absolute; transform: translate(-50%,-50%); width: 18px; height: 18px;
+  color: var(--series); border-radius: 50%; z-index: 1
+}
+.dot::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; border: 1.5px solid white }
+.dot span { position: absolute; left: 21px; top: 0; white-space: nowrap; font: 700 14px/18px Arial, sans-serif }
+.dot.left span { left: auto; right: 21px }
+.dot[aria-pressed=true]::before, .dot:hover::before { box-shadow: 0 0 0 2px currentColor }
+.dot[aria-pressed=true] { z-index: 2 }
+.scatter-x { text-align: center; margin: 32px 0 9px 32px }
+.legend { display: flex; justify-content: center; gap: 8px 20px; color: var(--muted); font-size: 12px }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px }
+.key.qualify { background: var(--mint); border: 1px solid #98cebd }
+.key.dashes { width: 18px; height: 4px; border-radius: 0; border-top: 1px dashed #537875 }
+.model-a { --series: var(--teal) }
+.model-b { --series: var(--blue) }
+.model-c { --series: var(--orange) }
+.pickhead, .pick {
+  display: grid; width: 100%; grid-template-columns: minmax(0,1fr) 84px 95px;
+  gap: 4px; text-align: right; padding: 8px 12px; align-items: center
+}
+.pickhead { color: var(--muted); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--rule) }
+.pickhead > :first-child, .pick > :first-child { text-align: left }
+.pick { border-bottom: 1px solid #edf0f0; font-size: 14px; line-height: 1.5; min-height: 39px }
+.pick[aria-pressed=true], .pick:hover { background: #f1f6f5; border-radius: 6px }
+.pick[aria-pressed=true] { box-shadow: inset 3px 0 var(--series) }
+.model-id { font: 700 13px/1.3 Arial,sans-serif; color: var(--series); margin-right: 8px; display: inline-block }
+.pick .lowest { font-weight: 700; color: var(--series) }
+#difference { padding: 10px 12px; background: #edf4f2; border-radius: 6px; margin-top: 10px; font-size: 13px; min-height: 42px }
+.insight { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 23px; padding-top: 20px; border-top: 1px solid var(--rule) }
+.insight p, .compact p { margin-top: 6px; color: #3e555d; font-size: 14px }
+.insight h3 { font-size: 16px; color: var(--teal) }
+.insight article:last-child h3 { color: var(--orange) }
+.section-title { margin: 0 0 16px }
+.pills { display: inline-flex; gap: 3px; background: #e6ebe9; border-radius: 10px; padding: 4px }
+.pills button { color: #40575c; padding: 7px 14px; font-size: 13px; font-weight: 600; border-radius: 7px }
+.pills button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 3px #162c3214; color: var(--teal) }
+.table-wrap { max-width: 100%; overflow: auto }
+table { width: 100%; border-spacing: 0; font-size: 14px; line-height: 1.45; white-space: nowrap }
+th, td { padding: 11px 12px; border-bottom: 1px solid #e6ebeb; text-align: right }
+th:first-child, td:first-child { text-align: left }
+thead th { color: var(--muted); font-size: 12px; font-weight: 600; background: var(--subtle) }
+tbody th { font-weight: 500 }
+tbody tr:last-child > * { border-bottom: none }
+tbody tr:hover > * { background: #f6f9f8 }
+td.win, tbody tr:hover td.win { color: #005a52; font-weight: 700; background: #e9f6f0 }
+.summary { font-weight: 600; margin-bottom: 16px; color: var(--teal) }
+.note { margin-top: 13px }
+.form { gap: 10px; font-size: 13px; color: var(--muted) }
+.form select { color: var(--ink); min-width: 215px }
+.network { --wire: #66928b; --gap: 24px; font-size: 14px; text-align: center }
+.network .line { align-items: center; margin: 4px 0 16px; font-size: 13px; color: var(--muted) }
+.network .line strong { color: var(--ink); font-size: 15px }
+.branches { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px }
+.node {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 14px; border: 1px solid #cddbdc; border-radius: 10px; background: #f8fafa;
+}
+.node b { font-size: 16px; margin: 3px 0 }
+.node[hidden] { display: none }
+.node small { color: var(--muted); font-size: 13px }
+.node .dim { padding: 2px 12px; margin-top: 9px; color: var(--teal); background: var(--mint); border-radius: 16px; font-weight: 700 }
+.node.history .dim { color: #9c3d20; background: #fce9df }
+.merge, .estimate { border-radius: 9px; padding: 10px 12px; font-weight: 700; font-size: 16px }
+.merge { background: #17363c; color: white; margin: var(--gap) 0 }
+.merge span { display: inline-block; color: #c3ebe0; margin-inline: 6px }
+.heads .node { padding: 10px 14px 13px; background: white }
+.heads .classifier { background: #f5f6ff; border-color: #cbd0f3 }
+.classifier b { color: #464fa3 }
+.classifier.aux { border-style: dashed }
+.bands { display: flex; justify-content: center; gap: 6px; width: 100%; margin-top: 6px; font-size: 13px }
+.bands span { flex: 1; border-radius: 5px; background: #eef3f3; padding: 4px 0 }
+.classifier .bands span { background: #e6e9fa }
+.estimate { background: var(--mint); color: #005850; margin-top: var(--gap) }
+.estimate span { display: inline-block; margin-inline: 6px }
+.network figcaption { margin-top: 12px; text-align: left; font-size: 14px }
+/* Each arrow goes from an encoder to the concatenation, or from a head to its output. */
+.node:not(.aux)::after, .heads .node::before, .branches::after, .heads::before {
+  content: ""; position: absolute; width: 12px; height: var(--gap); top: calc(100% + 1px);
+  background: var(--wire); clip-path: polygon(43% 0,57% 0,57% 66%,100% 66%,50% 100%,0 66%,43% 66%);
+}
+.heads .node::before, .heads::before { top: auto; bottom: calc(100% + 1px) }
+.branches::after, .heads::before { display: none }
+.layers { margin: 12px 0 0; line-height: 1.7; font-size: 13px; color: var(--muted) }
+.layers b { color: var(--ink) }
+.layers p + p { margin-top: 6px }
+.grade-layout { display: grid; gap: 34px; grid-template-columns: 1.85fr 1fr; align-items: center }
+.bar-chart { position: relative; margin: 27px 2px 41px 48px; height: 254px; isolation: isolate }
+.bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8,1fr) }
+.bar-group { display: flex; justify-content: center; align-items: end; gap: 3px; position: relative }
+.bar-group::after { content: attr(data-grade); position: absolute; bottom: -26px; font-size: 12px; color: var(--muted) }
+.bar-group i { display: block; width: min(33%,25px); height: var(--height); border-radius: 3px 3px 0 0 }
+.actual { background: #9fb1ba }
+.forecast { background: var(--teal) }
+.bar-group:hover { background: #cbd9dc29 }
+.bar-group:hover::before, .bar-group:focus-visible::before {
+  content: attr(aria-label); position: absolute; left: -14px; top: 5px;
+  padding: 8px 10px; border-radius: 5px; width: 154px; background: #183039;
+  color: white; font-size: 12px; line-height: 1.65; white-space: pre-line; z-index: 3
+}
+.bar-group:nth-child(n+5)::before { left: auto; right: -14px }
+.callout { background: #17363c; color: #f4fbfa; border-radius: 12px; padding: 22px 24px }
+.callout h3 { font-size: 16px; color: #c3ebe0 }
+.big { font-size: 34px; letter-spacing: -.035em; font-weight: 700; margin: 5px 0; line-height: 1.45 }
+.callout p { font-size: 14px; line-height: 1.75 }
+.callout p + p { border-top: 1px solid #557176; margin-top: 14px; padding-top: 13px }
+details { margin-top: 16px; border-top: 1px solid var(--rule); padding-top: 14px }
+summary { cursor: pointer; font-weight: 600; color: var(--teal); width: fit-content }
+details[open] > summary { margin-bottom: 12px }
+.split, .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+.compact { display: flex; flex-direction: column; padding: 24px }
+.compact table { font-size: 13px }
+.compact th, .compact td { padding: 9px }
+.compact .table-wrap { margin: 18px 0 8px }
+.compact .note { font-size: 13px }
+.compact .line { align-items: center }
+.compact select { min-width: 120px }
+.heat td { border: 2px solid white; color: var(--cell-ink); background: var(--cell-bg) }
+.heat td small { font-size: 11px; opacity: .93; display: block }
+.heat tbody tr:hover td { background: var(--cell-bg) }
+.heat th, .heat td { text-align: center }
+.time-track { position: relative; height: 9px; background: #eef2f2; border-radius: 4px; min-width: 135px }
+.time-track i { display: block; height: 100%; border-radius: 4px; background: var(--series) }
+.methods { padding: 0 0 12px }
+.methods h3 { font-size: 16px; margin: 0 0 6px }
+.methods p { color: #455c64; font-size: 14px }
+.methods .detail-grid { gap: 24px 48px; margin: 18px 0 }
+code { font: 12px/1.65 "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; word-break: break-all }
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px 0 30px; border-top: 1px solid #cbd6d6 }
+footer a { margin-right: 14px }
+@media (max-width: 1050px) {
+  .shell { width: calc(100% - 48px) }
+  .panel { padding: 22px }
+  .introgrid { gap: 24px; grid-template-columns: 1fr 1fr }
+  .pickhead, .pick { grid-template-columns: 1fr 68px 76px; padding-inline: 7px; font-size: 13px }
+  .pickhead { font-size: 12px }
+  .compact { padding: 18px }
+  .links { gap: 16px }
+}
+@media (max-width: 880px) {
+  .introgrid, .grade-layout, .split { grid-template-columns: 1fr }
+  .links { display: none }
+  .introgrid { gap: 18px }
+  .intro { padding: 30px 0 22px }
+  .pickhead, .pick { grid-template-columns: 1fr 110px 110px; padding-inline: 10px }
+  .grade-layout { gap: 16px }
+  .insight { gap: 18px }
+  .compact .line { gap: 9px }
+}
+@media screen and (max-width: 740px) {
+  .network { --gap: 20px; font-size: 13px }
+  .network .line { align-items: start; flex-direction: column; gap: 2px; margin-bottom: 12px }
+  .branches { position: relative; grid-auto-flow: row; gap: 7px }
+  .node, .heads .node { padding: 10px }
+  .node b { font-size: 14px; margin: 1px 0 }
+  .node small, .bands, .network figcaption { font-size: 12px }
+  .node .dim { margin: 0; font-size: 12px; padding: 2px 7px }
+  .encoders .node {
+    display: grid; grid-template-columns: 1fr auto; text-align: left;
+    column-gap: 4px; justify-items: start;
+  }
+  .encoders .dim { grid-area: 1 / 2 / 4 / 3 }
+  .merge, .estimate { font-size: 14px; padding: 9px 4px }
+  .branches .node::after, .heads .node::before { display: none }
+  .branches::after, .heads::before { display: block; left: calc(50% - 6px) }
+}
+@media (max-width: 590px) {
+  .shell { width: calc(100% - 30px) }
+  .top .shell { min-height: 56px }
+  .brand { font-size: 14px }
+  .brand small { display: none }
+  .meta { font-size: 12px; gap: 5px 11px }
+  .meta time { width: 100% }
+  .intro { padding: 24px 0 20px }
+  h1 { font-size: 29px }
+  h2 { font-size: 21px }
+  .panel { padding: 17px 14px; border-radius: 12px }
+  .caption, .note { font-size: 13px }
+  section { margin-bottom: 30px }
+  .introgrid { margin-top: 15px }
+  .scatter { margin-left: 35px; height: 244px; margin-right: 11px }
+  .x-grid, .y-grid { font-size: 10px }
+  .x-grid:nth-child(even) span { display: none }
+  .dot span { font-size: 11px; left: 18px }
+  .dot.left span { right: 18px }
+  .dot::before { inset: 3px }
+  .dot[data-key="C2"] span { top: -8px }
+  .dot[data-key="B1"] span { top: 6px }
+  .dot[data-key="C1"] span { right: 15px; top: -10px }
+  .pickhead, .pick { grid-template-columns: 1fr 60px 68px; padding-inline: 6px; font-size: 12px }
+  .model-id { margin-right: 4px; font-size: 12px }
+  .insight, .detail-grid { grid-template-columns: 1fr; gap: 15px }
+  .bar-chart { margin-left: 36px; height: 218px }
+  .bar-group { gap: 2px }
+  .bar-group::after { font-size: 11px }
+  .bar-group:hover::before, .bar-group:focus-visible::before { width: 108px; font-size: 11px }
+  .callout { padding: 16px }
+  .pills button { padding: 6px 11px }
+  .table-wrap table { font-size: 12px }
+  th, td, .compact th, .compact td { padding: 8px 7px }
+  .heat td { padding: 6px 4px }
+  .table-wrap:not(.heat) th:first-child { position: sticky; left: 0; z-index: 1; background: white }
+  .table-wrap:not(.heat) thead th:first-child { background: var(--subtle) }
+}
+@media print {
+  @page { size: A4; margin: 13mm }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
+  body { background: white; font-size: 10pt }
+  .shell { width: 100%; max-width: none }
+  .top .shell { min-height: 32px }
+  .print, .links, footer nav, .pills button[aria-pressed=false] { display: none }
+  .intro { padding: 16px 0 }
+  .lead { font-size: 12pt }
+  h1 { font-size: 24pt }
+  h2 { font-size: 16pt }
+  section { margin-bottom: 18px }
+  .introgrid { grid-template-columns: 1fr; margin-top: 14px; gap: 7px }
+  .scatter { height: 184px }
+  .panel, .compact { padding: 14px }
+  .pickhead, .pick { padding: 3px 8px; min-height: 24px }
+  .caption, .note, .insight p, .compact p, .methods p, .form { font-size: 9pt }
+  .grade-layout { grid-template-columns: 1.6fr 1fr; gap: 15px }
+  .grade-layout .callout { padding: 12px }
+  .bar-chart { height: 165px }
+  .big { font-size: 20pt }
+  .table-wrap { overflow: visible }
+  th, td, thead th, .compact td, .compact th { padding: 5px; font-size: 8pt }
+  .split { grid-template-columns: 1fr; gap: 12px }
+  .introgrid, figure, table, .compact, .insight, .methods article, .grade-layout, .section-title, .panel { break-inside: avoid }
+  .section-title, summary { break-after: avoid }
+  details:not([open]) { display: none }
+  .form select { appearance: none; border: 0; padding: 0 }
+  .network { --gap: 17px; font-size: 9pt }
+  .node, .heads .node { padding: 7px }
+  .node b, .merge, .estimate { font-size: 10pt }
+  .node small, .network figcaption, .layers, .bands { font-size: 8pt }
+  .branches { gap: 8px }
+}
+</style>
+</head>
+<body id="top">
+<header class="top">
+  <div class="shell">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      FMA <small>음악 인기 예측 연구</small>
+    </div>
+    <nav class="links" aria-label="결과 보고서 목차">
+      <a href="#overview">모델 비교</a><a href="#architecture">모델 구조</a><a href="#sources">출처별 성능</a>
+      <a href="#grades">인기곡 오차</a><a href="#artist">아티스트 이력</a><a href="#training">학습 기록</a>
+    </nav>
+    <button class="print" id="print">인쇄 / PDF 저장</button>
+  </div>
+</header>
+<main class="shell">
+  <header class="intro">
+    <div class="meta">
+      <span>정식 학습 · 검증 결과</span><span>normalized-v2.5</span><span>시드 42</span>
+      <time datetime="2026-12-12">2026년 12월 12일</time>
+    </div>
+    <h1>누적 재생 수 예측, 7개 모델 비교</h1>
+    <p class="lead">Medium 검증에서 이전 작품 수를 더한 단일 회귀가 Large 사전학습 모델보다 곡당 <b>0.22회</b> 더 정확했다.<br>
+    실제 7~8등급 곡에서는 Large 사전학습 모델의 오차가 곡당 <b>26.51회</b> 더 작았다.</p>
+  </header>
+  <noscript>이 파일의 인터랙티브 그래프와 상세 수치 표를 보려면 브라우저에서 JavaScript를 켜세요.</noscript>
+  <section id="overview" class="panel">
+    <div class="line">
+      <h2>두 평가 기준을 함께 충족한 모델</h2>
+      <span class="unit">평균 절대오차(MAE) · 회</span>
+    </div>
+    <p class="caption">Medium 단독 회귀(A2)를 기준으로 삼았다. Medium 2,111곡의 MAE가 줄고 전체 검증 중 7~8등급 465곡의 MAE가 늘지 않은 모델은 A3와 C1이다.</p>
+    <div class="introgrid">
+      <figure>
+        <div class="axis-label">7~8등급 MAE (회)</div>
+        <div id="scatter" class="scatter" role="group" aria-label="모델별 Medium과 7~8등급 평균 절대오차. 왼쪽 아래일수록 두 오차가 작습니다."></div>
+        <div class="axis-label scatter-x">Medium MAE (회)</div>
+        <figcaption class="legend">
+          <span><i class="key qualify"></i>두 기준 충족 영역</span>
+          <span><i class="key dashes"></i>A2 기준선</span>
+          <span>왼쪽 아래일수록 오차가 작음</span>
+        </figcaption>
+      </figure>
+      <div>
+        <div class="pickhead"><span>모델 선택</span><span>Medium</span><span>7~8등급</span></div>
+        <div id="model-list" role="group" aria-label="모델과 검증 오차"></div>
+        <div id="difference" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="insight">
+      <article>
+        <h3>A3 · Large 사전학습 후 Medium 미세조정</h3>
+        <p>기준선보다 Medium MAE는 6.57회, 7~8등급 MAE는 235.67회 줄었다. 7~8등급에서 가장 정확했고, 학습에는 94.3분이 걸렸다.</p>
+      </article>
+      <article>
+        <h3>C1 · 이전 작품 수를 더한 Medium 단일 회귀</h3>
+        <p>기준선보다 Medium MAE는 6.79회, 7~8등급 MAE는 209.17회 줄었다. Medium MAE가 가장 낮았고, 학습에는 30.5분이 걸렸다.</p>
+      </article>
+    </div>
+    <details id="uncertainty">
+      <summary>두 모델의 차이는 얼마나 확실한가?</summary>
+      <p class="caption">같은 아티스트의 곡은 함께 묶어 검증 표본을 다시 뽑았다. C1과 A3의 차이는 두 집단 모두 95% 구간에 0을 포함한다. 이번 검증에서는 두 모델의 우열을 확정하기 어렵다.</p>
+      <div class="table-wrap" tabindex="0" aria-label="아티스트 단위 부트스트랩 구간">
+        <table>
+          <thead><tr><th>평가 대상</th><th>아티스트</th><th>곡 수</th><th>C1 − A3 MAE</th><th>95% 구간 (회)</th></tr></thead>
+          <tbody>
+            <tr><th>Medium</th><td>404명</td><td>2,111</td><td>−0.22회</td><td>−14.20 ~ +13.25</td></tr>
+            <tr><th>7~8등급</th><td>152명</td><td>465</td><td>+26.51회</td><td>−21.84 ~ +75.16</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">각 집단에서 아티스트 수만큼 복원 추출하고, 뽑힌 아티스트의 모든 곡에 대해 같은 두 모델의 곡당 MAE 차이를 계산했다. 10,000회 반복한 값의 2.5·97.5 백분위수다(난수 시드 42). 이 구간은 검증 표본의 변동을 나타낸다. 모델 재학습이나 후보 선택에 따른 변동은 포함하지 않는다.</p>
+    </details>
+  </section>
+
+  <section id="architecture" class="panel" aria-labelledby="architecture-title">
+    <div class="line section-title">
+      <div>
+        <h2 id="architecture-title">모델 구조도</h2>
+        <p class="caption">A1~A3는 구조가 같고 학습 출처와 순서가 다르다. C1은 A2에, C2는 B2에 아티스트 이력을 더했다.</p>
+      </div>
+      <label class="form">모델 선택 <select id="architecture-model" aria-controls="architecture-flow"></select></label>
+    </div>
+    <figure class="network" id="architecture-flow" aria-live="polite" aria-atomic="true">
+      <div class="line">
+        <span id="architecture-schedule"></span>
+        <span>학습 파라미터 <strong id="parameter-count"></strong>개</span>
+      </div>
+      <div class="branches encoders" role="group" aria-label="병렬 입력과 인코더">
+        <div class="node">
+          <span>30초 음원 · 128밴드 log-Mel</span>
+          <b>2D CNN · 4블록</b>
+          <small>채널 32 → 64 → 128 → 128</small>
+          <span class="dim">128차원</span>
+        </div>
+        <div class="node">
+          <span>음향 통계 148개 + 대표 장르</span>
+          <b>FT-Transformer · 2블록</b>
+          <small>150토큰 · 어텐션 4헤드 · [CLS] 출력</small>
+          <span class="dim">64차원</span>
+        </div>
+        <div class="node history" id="artist-encoder">
+          <span>이전 작품 수 + 관측 마스크</span>
+          <b>아티스트 이력 MLP</b>
+          <small>2 → 32 → 16 · 미관측 시 영벡터</small>
+          <span class="dim">16차원</span>
+        </div>
+      </div>
+      <div class="merge">특징 벡터 연결 <span id="fusion-width"></span></div>
+      <div class="branches heads" id="model-heads" role="group" aria-label="결합한 벡터를 받는 출력층"></div>
+      <div class="estimate" id="prediction-rule"></div>
+      <figcaption id="architecture-note"></figcaption>
+    </figure>
+    <details>
+      <summary>7개 모델의 구조와 파라미터 수 비교</summary>
+      <div class="table-wrap" tabindex="0" aria-label="모델별 입력, 출력층과 학습 파라미터 수">
+        <table>
+          <thead><tr><th>모델</th><th>학습 출처</th><th>이력 입력</th><th>결합 차원</th><th>출력층</th><th>파라미터 수</th></tr></thead>
+          <tbody id="architecture-table"></tbody>
+        </table>
+      </div>
+      <p class="note">각 실행의 <code>protocol.json</code>에서 모델 설정을 읽고 <code>model.pt</code>의 가중치 이름과 크기를 대조했다. 파라미터 수는 학습 가능한 값만 센 것으로, 공통 CNN이 583,008개, FT-Transformer가 86,996개다. C1과 C2의 이력 인코더는 624개이며, 이력을 추가하면 출력층의 입력 차원도 늘어난다.</p>
+    </details>
+    <details>
+      <summary>인코더와 출력층의 세부 구성 · 학습 손실</summary>
+      <div class="layers">
+        <p><b>음원</b> · <a href="../../src/music_popularity/fma/models/audio_cnn.py">CNN</a>의 각 블록은 3×3 합성곱 → 배치 정규화 → ReLU를 두 번 반복한 뒤 평균 풀링한다. 앞의 세 블록은 2×2, 마지막은 2×1로 줄인다. 유효 프레임 마스크로 패딩을 제외하고 마지막 특징 맵을 평균한다.</p>
+        <p><b>음향 통계와 장르</b> · <a href="../../src/music_popularity/fma/models/ft.py">FT-Transformer</a>는 수치 148개, 장르 1개, [CLS] 1개를 각각 64차원 토큰으로 만든다. 두 블록에서 자기 어텐션과 ReGLU 피드포워드 층을 거친 뒤 [CLS]에 LayerNorm과 ReLU를 적용한다. 장르 임베딩은 미상 범주를 포함해 17개다.</p>
+        <p><b>아티스트 이력</b> · C1·C2는 FMA에서 기준일 전에 확인한 다른 곡 수에 log(1 + 작품 수)를 적용하고 학습에서 관측한 값으로 표준화한다. 관측 여부와 함께 선형층(2 → 32) → ReLU → 선형층(32 → 16)을 거친다. 이력을 확인할 수 없으면 16개 출력을 모두 0으로 둔다.</p>
+        <p><b>재생 수 회귀</b> · <a href="../../src/music_popularity/fma/models/artist_moe.py">단일 회귀기와 각 전문가</a>는 LayerNorm → 선형층(64) → ReLU → 드롭아웃(10%) → 선형층(1)을 쓴다. 출력을 −15~15로 제한한 뒤 지수 함수로 재생 수를 구한다. B1·B2·C2의 분류기는 LayerNorm → 선형층(3) → 소프트맥스로 구간 확률을 구한다.</p>
+        <p><b>학습 손실</b> · 공통 손실은 실제와 예측에 각각 log(1 + 재생 수)를 적용한 뒤 구한 제곱오차다. B1·B2·C2는 구간 분류 교차 엔트로피의 0.2배를 더한다. B2·C2는 실제 등급 구간에 해당하는 전문가의 로그 제곱오차도 0.2배 더한다. <a href="../../src/music_popularity/fma/artist_moe_training.py">학습 시</a> 곡별 손실을 장르 가중치로 가중평균한다. 예측할 때는 실제 등급을 입력하지 않는다.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="sources">
+    <div class="line section-title">
+      <div>
+        <h2>학습 출처에 따라 달라지는 성능</h2>
+        <p class="caption">전체 검증 3,492곡과 두 출처에 같은 7개 모델을 적용했다. 지표별 가장 좋은 값을 강조했다.</p>
+      </div>
+      <div class="pills" id="source-control" role="group" aria-label="평가할 곡의 출처">
+        <button data-source="all" aria-pressed="true">전체</button>
+        <button data-source="Medium" aria-pressed="false">Medium</button>
+        <button data-source="Large" aria-pressed="false">Large</button>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="summary" id="source-summary" aria-live="polite"></p>
+      <div class="table-wrap" tabindex="0" aria-label="출처별 지표 비교">
+        <table>
+          <thead><tr>
+            <th>모델</th><th>MAE (회) ↓</th><th>RMSE-log ↓</th><th>WAPE ↓</th>
+            <th>장르 평균<br>RMSE-log ↓</th><th>평균 부호<br>오차 (회)</th><th>상위 10%<br>재현율 ↑</th>
+          </tr></thead>
+          <tbody id="source-table"></tbody>
+        </table>
+      </div>
+      <p class="note">↓는 작을수록, ↑는 클수록 좋다. 평균 부호 오차는 예측에서 실제를 뺀 값으로, 음수는 과소예측을 뜻한다. 가장 0에 가까운 값을 강조했다. 반올림 전 값으로 비교했다.</p>
+      <div class="insight">
+        <article><h3>전체 검증에서는 혼합 학습(A1)이 우세했다</h3>
+          <p>전체 MAE는 795.00회, Large MAE는 490.47회로 모두 가장 낮았다. Large 검증곡의 83.9%가 1~3등급이다. 이 구간이 24.2%인 Medium과 곡 구성이 다르다.</p></article>
+        <article><h3>Medium만 학습하면 출처별 손익이 갈렸다</h3>
+          <p>A1에서 A2로 바꾸면 Medium MAE는 49.97회 줄고 Large MAE는 271.91회 늘었다. 고정 테스트가 모두 Medium이므로 후보를 고를 때는 Medium MAE를 우선했다.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="grades">
+    <div class="line section-title">
+      <div>
+        <h2>7개 모델 모두 8등급 165곡의 재생 수를 실제보다 낮게 예측했다</h2>
+        <p class="caption">전체 검증곡을 실제 재생 수로 나눴다. 등급이 높을수록 재생 수가 많다.</p>
+      </div>
+      <label class="form">모델 선택 <select id="grade-model"></select></label>
+    </div>
+    <div class="panel">
+      <div class="grade-layout">
+        <figure>
+          <div class="line">
+            <span class="grade-axis">등급별 평균 재생 수 (회)</span>
+            <div class="legend"><span><i class="key actual"></i>실제</span><span><i class="key forecast"></i>예측</span></div>
+          </div>
+          <div class="bar-chart" id="bars" role="group" aria-label="실제 인기 등급별 평균 재생 수와 예측 평균"></div>
+          <figcaption id="bar-note"></figcaption>
+        </figure>
+        <aside class="callout" id="high" aria-live="polite"></aside>
+      </div>
+      <details>
+        <summary>1~8등급별 평균, 오차와 기여율</summary>
+        <div class="table-wrap" tabindex="0" aria-label="선택한 모델의 실제 등급별 오차">
+          <table>
+            <thead><tr><th>실제 등급</th><th>곡 수</th><th>실제 평균</th><th>예측 평균</th><th>MAE (회)</th><th>평균 부호 오차</th><th>전체 절대오차 비중</th></tr></thead>
+            <tbody id="grade-table"></tbody>
+          </table>
+        </div>
+        <p class="note">절대오차 비중은 해당 등급의 절대오차 합을 선택한 모델의 전체 검증곡 절대오차 합으로 나눈 값이다. 등급의 하한은 순서대로 0·380·442·571·838·1,378·2,458·4,695회이며, 9,272회부터는 이번 데이터에서 제외했다.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="artist">
+    <div class="section-title">
+      <h2>이전 작품 수와 전문가 혼합의 효과</h2>
+      <p class="caption">Medium 학습곡 17,285개로 출처를 고정했다. C1과 C2에는 아티스트의 이전 작품 수와 관측 여부를 추가했다.</p>
+    </div>
+    <div class="split">
+      <article class="panel compact">
+        <h3>이력이 확인된 곡에서의 개선은 작았다</h3>
+        <p>Medium 검증곡 중 같은 아티스트의 이전 작품을 확인한 곡은 296곡(14.0%)이다. 아래 표는 같은 구조에서 이력을 추가했을 때의 MAE 변화다.</p>
+        <div class="table-wrap" tabindex="0" aria-label="이력 관측 여부에 따른 두 모델의 MAE 변화">
+          <table>
+            <thead><tr><th>Medium 검증</th><th>곡 수</th><th>단일 회귀<br>C1 − A2</th><th>전문가 혼합<br>C2 − B2</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+        <p>단일 회귀에서 이전 작품이 확인된 곡의 MAE는 0.08회 줄었다. 나머지 1,815곡에서 7.89회 줄어 전체 개선의 대부분을 차지했다.</p>
+        <p class="note">‘미확인’에는 이전 작품이 0곡인 경우 1,162곡과 날짜 정보 등으로 집계가 어려운 653곡이 포함된다. 모델을 다시 학습했으므로 이력 값 자체의 효과로 단정하기 어렵다.</p>
+      </article>
+      <article class="panel compact">
+        <div class="line">
+          <h3>인기 구간별 분류 결과</h3>
+          <label class="form"><select id="gate-model" aria-label="인기 구간 분류 모델 선택"></select></label>
+        </div>
+        <p id="gate-copy" aria-live="polite"></p>
+        <div class="table-wrap heat" tabindex="0" aria-label="세 인기 구간의 실제 등급별 예측 행렬">
+          <table>
+            <thead><tr><th>실제 ＼ 예측</th><th>1~3등급</th><th>4~6등급</th><th>7~8등급</th></tr></thead>
+            <tbody id="gate-table"></tbody>
+          </table>
+        </div>
+        <p class="note">셀은 가장 높은 확률을 받은 구간의 곡 수와 행별 비율이다. 전문가 혼합(MoE)은 세 회귀 예측에 각 구간 확률을 곱해 더한다. 보조 분류(B1)는 구간 분류를 학습에만 활용한다.</p>
+      </article>
+    </div>
+    <p class="note">이력을 넣은 두 모델을 직접 비교하면 C2의 MAE가 C1보다 Medium에서 7.00회, 전체 7~8등급에서 89.64회 높았다. 이력 없는 B1·B2도 A2 대비 인기곡 MAE를 낮췄지만 Medium MAE는 각각 3.21회와 16.68회 높았다.</p>
+  </section>
+
+  <section id="training">
+    <div class="section-title">
+      <h2>학습 시간과 체크포인트 선택</h2>
+      <p class="caption">7개 모델이 모두 조기 종료됐다. 총 91에포크를 학습했고 모델별 학습·검증 시간의 합은 약 5시간 10분이다.</p>
+    </div>
+    <div class="panel">
+      <div class="table-wrap" tabindex="0" aria-label="모델별 학습 시간과 선택 에포크">
+        <table>
+          <thead><tr><th>모델</th><th>학습 시간 (분)</th><th>선택 / 종료 에포크</th><th>업데이트 수</th><th>검증 RMSE-log</th></tr></thead>
+          <tbody id="times"></tbody>
+        </table>
+      </div>
+      <p class="note">매 에포크 전체 검증 RMSE-log를 측정했다. 기준보다 0.001 초과 낮아지지 않은 상태가 7회 연속 이어지면 학습을 끝냈고, 작은 개선까지 포함해 최저 오차의 가중치를 골랐다. A3는 Large 사전학습 15에포크 후 Medium 미세조정 단계부터 선택했다.</p>
+      <details>
+        <summary>에포크별 검증 오차 확인</summary>
+        <label class="form">학습 기록 <select id="epoch-model"></select></label>
+        <div class="table-wrap" tabindex="0" aria-label="선택한 모델의 에포크별 검증 지표">
+          <table>
+            <thead><tr><th>에포크</th><th>학습 출처</th><th>전체 검증 RMSE-log</th><th>Medium MAE (회)</th><th>선택 여부</th></tr></thead>
+            <tbody id="epochs"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section id="methods" class="methods">
+    <h2>평가 범위와 근거</h2>
+    <div class="detail-grid">
+      <article><h3>곡과 분할</h3>
+        <p>FMA normalized-v2.5는 아티스트와 앨범이 겹치지 않게 분할한 뒤 실제 9등급을 모든 분할에서 제외했다. 학습곡 28,670개는 Medium 17,285개와 Large 추가분 11,385개다. 검증은 Medium 2,111곡과 Large 1,381곡으로 구성했다. 고정 테스트 2,147곡은 모두 Medium이며 이번 보고서는 검증 결과만 다룬다.</p></article>
+      <article><h3>공통 입력과 학습 조건</h3>
+        <p>30초 음원의 128밴드 log-Mel과 유효 프레임 마스크, T148 음향 통계, 대표 장르를 CNN과 FT-Transformer에 입력했다. 공통 정규화는 v2.5 학습 분할에서 계산했다. 시드 42, 배치 16, 에포크당 28,670회 균일 복원 추출, 최대 50에포크이며 장르 가중치를 손실에 적용했다. 목표는 수집 시점의 누적 재생 수이고 회귀 손실은 로그 제곱오차다.</p></article>
+      <article><h3>모델과 이력</h3>
+        <p>A1은 두 출처를 섞고 A2는 Medium만 학습했다. A3는 Large에서 시작해 Medium으로 전환했다. 세 모델 모두 단일 회귀다. B·C는 Medium만 학습했다. 이력 입력은 기준일 전까지 FMA에서 확인한 다른 작품 수와 관측 마스크다. 외부 청취량의 효과는 미측정이다. 단일 시드 결과이므로 재학습 변동은 알 수 없다.</p></article>
+      <article><h3>지표 읽는 법</h3>
+        <p>MAE는 곡별 절대오차의 산술평균, WAPE는 절대오차 합을 실제 재생 수 합으로 나눈 값이다. RMSE-log는 실제와 예측에 각각 log(1 + 재생 수)를 적용한 뒤 두 값의 차이를 제곱해 평균을 내고 제곱근을 취한 값이다. 장르 평균은 장르별 RMSE-log의 단순평균이다. 상위 10% 재현율은 실제 상위곡 가운데 예측 상위곡에 포함된 비율이다. 곡 수는 올림하고 동점은 작은 곡 ID 순으로 정했다.</p></article>
+    </div>
+    <details>
+      <summary>모델별 원본 경로 및 검산 방법</summary>
+      <p class="caption">저장소의 <code>runs/fma-artist-moe/</code> 아래에서 다음 폴더를 읽었다. 집계는 각 모델의 <code>validation-predictions.parquet</code>에서 다시 계산했다. 3,492곡의 ID·출처·장르·등급·재생 수를 서로 대조하고 <code>metrics.csv</code>와 비교했다. 학습 시간과 선택 에포크는 <code>protocol.json</code> 및 <code>training.csv</code>에서 확인했다.</p>
+      <div class="table-wrap" tabindex="0" aria-label="모델별 로컬 경로">
+        <table>
+          <thead><tr><th>모델</th><th>결과 폴더</th><th>실행 조건</th></tr></thead>
+          <tbody id="provenance"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+</main>
+<footer class="shell">
+  <nav aria-label="관련 문서">
+    <a href="experiment-plan.md">실험 설계</a><a href="run-guide.md">실행 가이드</a>
+    <a href="pilot-results.md">예비 실험</a><a href="model-design.md">모델 구조</a>
+  </nav>
+  <a href="#top">맨 위로 ↑</a>
+</footer>
+<script type="application/json" id="validation-data">
+[
+  {
+    "id": "A1",
+    "name": "혼합 단일 회귀",
+    "run": "D0-single-none-log_mse",
+    "parameters": 682805,
+    "best": 10,
+    "stop": 10,
+    "time": 2052.2,
+    "steps": 17920,
+    "sources": {
+      "Medium": {
+        "mae": 994.218518285,
+        "bias": -603.149056634,
+        "rmse_log": 0.960750916,
+        "macro_genre_rmse_log": 0.820422975,
+        "wape": 0.617744777,
+        "top10_recall": 0.353773585
+      },
+      "all": {
+        "mae": 794.998483699,
+        "bias": -371.773523617,
+        "rmse_log": 1.054268308,
+        "macro_genre_rmse_log": 0.926153294,
+        "wape": 0.671900436,
+        "top10_recall": 0.354285714
+      },
+      "Large": {
+        "mae": 490.470248356,
+        "bias": -18.092314204,
+        "rmse_log": 1.183017544,
+        "macro_genre_rmse_log": 1.04871698,
+        "wape": 0.922487771,
+        "top10_recall": 0.417266187
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 450.908997, 293.482864, 268.224251, 209],
+      [176, 409.767045, 709.446467, 382.843374, 299.679421, 56],
+      [313, 502.102236, 738.22534, 396.289541, 236.123103, 118],
+      [442, 697.538462, 851.440574, 395.897742, 153.902113, 168],
+      [488, 1062.375, 880.55416, 449.413103, -181.82084, 321],
+      [428, 1825.549065, 1089.876726, 991.737305, -735.67234, 379],
+      [300, 3338.543333, 1296.516895, 2088.111872, -2042.026439, 289],
+      [165, 6528.915152, 1721.591873, 4807.323278, -4807.323278, 165]
+    ],
+    "high": [465, 4470.610753, 1447.349952, 3052.993338, -3023.260801, 454],
+    "history": [1020.982386, 830.108989],
+    "val": [1.0806969, 1.0816281, 1.0544117, 1.062039, 1.0717314, 1.0894704, 1.0637245, 1.0801635, 1.0638291, 1.0542683],
+    "med": [1030.336947, 996.829537, 991.051151, 982.387043, 1011.861174, 983.759703, 984.945244, 997.364996, 1004.789184, 994.218518]
+  },
+  {
+    "id": "A2",
+    "name": "Medium 단일 회귀",
+    "run": "D1-single-none-log_mse",
+    "parameters": 682805,
+    "best": 1,
+    "stop": 8,
+    "time": 1633.3,
+    "steps": 14336,
+    "sources": {
+      "Medium": {
+        "mae": 944.247734124,
+        "bias": -624.186527109,
+        "rmse_log": 0.784839577,
+        "macro_genre_rmse_log": 0.714365259,
+        "wape": 0.586696078,
+        "top10_recall": 0.353773585
+      },
+      "all": {
+        "mae": 872.324870054,
+        "bias": -236.775920278,
+        "rmse_log": 1.229809545,
+        "macro_genre_rmse_log": 0.985424271,
+        "wape": 0.737253558,
+        "top10_recall": 0.337142857
+      },
+      "Large": {
+        "mae": 762.383402963,
+        "bias": 355.420887123,
+        "rmse_log": 1.697869243,
+        "macro_genre_rmse_log": 1.269774767,
+        "wape": 1.433908312,
+        "top10_recall": 0.366906475
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 839.1777, 656.492954, 656.492954, 0],
+      [176, 409.767045, 823.904229, 414.137184, 414.137184, 0],
+      [313, 502.102236, 842.625261, 340.523025, 340.523025, 0],
+      [442, 697.538462, 910.717838, 228.051153, 213.179376, 71],
+      [488, 1062.375, 931.136499, 296.56294, -131.238501, 384],
+      [428, 1825.549065, 1063.371451, 844.221859, -762.177615, 386],
+      [300, 3338.543333, 1191.421432, 2147.96424, -2147.121901, 299],
+      [165, 6528.915152, 1433.234198, 5095.680953, -5095.680953, 165]
+    ],
+    "high": [465, 4470.610753, 1277.225962, 3193.928235, -3193.384791, 464],
+    "history": [968.453206, 795.825671],
+    "val": [1.2298095, 1.2355495, 1.3012246, 1.319195, 1.2496861, 1.3021618, 1.2976008, 1.2926468],
+    "med": [944.247734, 936.508086, 955.942659, 969.43248, 950.911593, 958.292443, 953.591725, 948.61146]
+  },
+  {
+    "id": "A3",
+    "name": "Large 사전학습",
+    "run": "D2-single-none-log_mse",
+    "parameters": 682805,
+    "best": 21,
+    "stop": 28,
+    "time": 5660.8,
+    "steps": 50176,
+    "sources": {
+      "Medium": {
+        "mae": 937.678999402,
+        "bias": -487.599868868,
+        "rmse_log": 0.768208439,
+        "macro_genre_rmse_log": 0.716521751,
+        "wape": 0.58261468,
+        "top10_recall": 0.33490566
+      },
+      "all": {
+        "mae": 878.437968583,
+        "bias": -126.077798693,
+        "rmse_log": 1.241904057,
+        "macro_genre_rmse_log": 0.977034375,
+        "wape": 0.7424201,
+        "top10_recall": 0.348571429
+      },
+      "Large": {
+        "mae": 787.881983023,
+        "bias": 426.54572784,
+        "rmse_log": 1.731425033,
+        "macro_genre_rmse_log": 1.269219679,
+        "wape": 1.48186663,
+        "top10_recall": 0.431654676
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 893.879319, 711.194574, 711.194574, 0],
+      [176, 409.767045, 900.954688, 491.187643, 491.187643, 0],
+      [313, 502.102236, 922.986586, 420.88435, 420.88435, 0],
+      [442, 697.538462, 1003.152454, 310.38968, 305.613993, 24],
+      [488, 1062.375, 1032.257385, 287.629552, -30.117615, 326],
+      [428, 1825.549065, 1242.196233, 834.03318, -583.352832, 369],
+      [300, 3338.543333, 1405.215166, 1957.395598, -1933.328168, 284],
+      [165, 6528.915152, 1750.917439, 4777.997713, -4777.997713, 165]
+    ],
+    "high": [465, 4470.610753, 1527.883714, 2958.254413, -2942.727039, 449],
+    "history": [962.9942, 782.452349],
+    "val": [1.2166156, 1.2240706, 1.3124488, 1.3745418, 1.2775654, 1.2708306, 1.2779996, 1.2529687, 1.2389421, 1.3086163, 1.373615, 1.3756406, 1.3688705, 1.3703128, 1.280308, 1.2685882, 1.2995082, 1.2623686, 1.3153432, 1.2903834, 1.2419041, 1.3111096, 1.2608659, 1.2806548, 1.2860692, 1.2784363, 1.3242336, 1.2877543],
+    "med": [1162.013037, 1195.640568, 1456.466317, 1273.98468, 1211.501534, 1309.76493, 1195.813902, 1395.779768, 1220.143024, 1318.210059, 1278.962966, 1270.460519, 1281.748368, 1293.701305, 1336.241684, 958.851966, 954.928139, 945.846836, 985.158428, 979.203183, 937.678999, 968.421001, 960.027553, 968.122262, 973.080556, 978.949, 984.980837, 964.31952]
+  },
+  {
+    "id": "B1",
+    "name": "보조 분류",
+    "run": "D1-aux-none-log_mse",
+    "parameters": 683768,
+    "best": 5,
+    "stop": 12,
+    "time": 2448.3,
+    "steps": 21504,
+    "sources": {
+      "Medium": {
+        "mae": 947.460935042,
+        "bias": -550.917333273,
+        "rmse_log": 0.782468393,
+        "macro_genre_rmse_log": 0.733173411,
+        "wape": 0.588692559,
+        "top10_recall": 0.320754717
+      },
+      "all": {
+        "mae": 886.997003212,
+        "bias": -166.207096637,
+        "rmse_log": 1.249906575,
+        "macro_genre_rmse_log": 0.999675004,
+        "wape": 0.749653849,
+        "top10_recall": 0.32
+      },
+      "Large": {
+        "mae": 794.571688156,
+        "bias": 421.861918235,
+        "rmse_log": 1.736218175,
+        "macro_genre_rmse_log": 1.306327939,
+        "wape": 1.494448782,
+        "top10_recall": 0.374100719
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 895.80681, 713.122065, 713.122065, 0],
+      [176, 409.767045, 889.262864, 479.495818, 479.495818, 0],
+      [313, 502.102236, 911.691359, 409.589123, 409.589123, 0],
+      [442, 697.538462, 957.536399, 265.659607, 259.997938, 27],
+      [488, 1062.375, 984.063278, 274.330928, -78.311722, 361],
+      [428, 1825.549065, 1164.123874, 845.179563, -661.425192, 374],
+      [300, 3338.543333, 1282.106501, 2063.770447, -2056.436832, 292],
+      [165, 6528.915152, 1612.831433, 4916.083718, -4916.083718, 165]
+    ],
+    "high": [465, 4470.610753, 1399.460509, 3075.881608, -3071.150243, 457],
+    "history": [972.226178, 795.606489],
+    "gate": [
+      [1, 1608, 60],
+      [2, 1273, 83],
+      [0, 354, 111]
+    ],
+    "val": [1.2636161, 1.2525772, 1.3058985, 1.2981579, 1.2499066, 1.3073287, 1.3013119, 1.3142279, 1.3371341, 1.2746018, 1.2725785, 1.3137735],
+    "med": [944.836952, 947.181238, 961.039528, 952.481868, 947.460935, 960.601355, 957.934036, 949.122323, 967.86899, 953.382326, 956.749333, 969.110816]
+  },
+  {
+    "id": "B2",
+    "name": "전문가 혼합",
+    "run": "D1-moe-none-log_mse",
+    "parameters": 709370,
+    "best": 5,
+    "stop": 12,
+    "time": 2474.3,
+    "steps": 21504,
+    "sources": {
+      "Medium": {
+        "mae": 960.926147895,
+        "bias": -556.1599004,
+        "rmse_log": 0.792988924,
+        "macro_genre_rmse_log": 0.760034955,
+        "wape": 0.597058994,
+        "top10_recall": 0.306603774
+      },
+      "all": {
+        "mae": 889.883982096,
+        "bias": -180.484210212,
+        "rmse_log": 1.250630047,
+        "macro_genre_rmse_log": 1.007585248,
+        "wape": 0.752093806,
+        "top10_recall": 0.314285714
+      },
+      "Large": {
+        "mae": 781.288752551,
+        "bias": 393.774574716,
+        "rmse_log": 1.730228863,
+        "macro_genre_rmse_log": 1.277890551,
+        "wape": 1.46946593,
+        "top10_recall": 0.345323741
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 877.634623, 694.949877, 694.949877, 0],
+      [176, 409.767045, 905.532751, 495.765706, 495.765706, 0],
+      [313, 502.102236, 935.187471, 433.085235, 433.085235, 0],
+      [442, 697.538462, 973.001187, 278.803668, 275.462725, 17],
+      [488, 1062.375, 997.37701, 249.382329, -64.99799, 339],
+      [428, 1825.549065, 1132.611736, 821.594575, -692.93733, 385],
+      [300, 3338.543333, 1225.341796, 2118.170886, -2113.201537, 295],
+      [165, 6528.915152, 1482.854384, 5046.060767, -5046.060767, 165]
+    ],
+    "high": [465, 4470.610753, 1316.717231, 3157.099553, -3153.893522, 460],
+    "history": [988.418721, 792.348377],
+    "gate": [
+      [1, 1641, 27],
+      [5, 1292, 61],
+      [3, 389, 73]
+    ],
+    "val": [1.2623687, 1.2759039, 1.29864, 1.310684, 1.25063, 1.3129912, 1.330628, 1.303733, 1.3290948, 1.298745, 1.2779639, 1.3298591],
+    "med": [951.860552, 946.17977, 955.753376, 964.380565, 960.926148, 969.333147, 981.837527, 949.877975, 958.605084, 964.625542, 946.107059, 968.621434]
+  },
+  {
+    "id": "C1",
+    "name": "이력 + 단일 회귀",
+    "run": "D1-single-counts-log_mse",
+    "parameters": 684485,
+    "best": 2,
+    "stop": 9,
+    "time": 1830.8,
+    "steps": 16128,
+    "sources": {
+      "Medium": {
+        "mae": 937.45506734,
+        "bias": -508.149320124,
+        "rmse_log": 0.771518918,
+        "macro_genre_rmse_log": 0.711719844,
+        "wape": 0.582475543,
+        "top10_recall": 0.339622642
+      },
+      "all": {
+        "mae": 885.319678465,
+        "bias": -136.7997113,
+        "rmse_log": 1.243085182,
+        "macro_genre_rmse_log": 1.00368381,
+        "wape": 0.748236242,
+        "top10_recall": 0.331428571
+      },
+      "Large": {
+        "mae": 805.625394673,
+        "bias": 430.846215007,
+        "rmse_log": 1.731318183,
+        "macro_genre_rmse_log": 1.333050692,
+        "wape": 1.515238848,
+        "top10_recall": 0.35971223
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 898.270027, 715.585282, 715.585282, 0],
+      [176, 409.767045, 888.860109, 479.093064, 479.093064, 0],
+      [313, 502.102236, 919.432457, 417.33022, 417.33022, 0],
+      [442, 697.538462, 986.566206, 301.168555, 289.027745, 45],
+      [488, 1062.375, 1009.495904, 289.230875, -52.879096, 342],
+      [428, 1825.549065, 1223.499181, 864.54744, -602.049885, 367],
+      [300, 3338.543333, 1365.919842, 1994.642151, -1972.623492, 288],
+      [165, 6528.915152, 1743.940433, 4784.974718, -4784.974718, 165]
+    ],
+    "high": [465, 4470.610753, 1500.05618, 2984.760159, -2970.554572, 453],
+    "history": [960.565217, 795.749249],
+    "val": [1.2465089, 1.2430852, 1.3110989, 1.3165031, 1.2559207, 1.3000445, 1.2934498, 1.2874232, 1.3247359],
+    "med": [951.97142, 937.455067, 955.449976, 980.986278, 968.833648, 954.878714, 973.660353, 950.84771, 977.588883]
+  },
+  {
+    "id": "C2",
+    "name": "이력 + 전문가 혼합",
+    "run": "D1-moe-counts-log_mse",
+    "parameters": 713242,
+    "best": 5,
+    "stop": 12,
+    "time": 2484.7,
+    "steps": 21504,
+    "sources": {
+      "Medium": {
+        "mae": 944.453882952,
+        "bias": -529.086178084,
+        "rmse_log": 0.775824165,
+        "macro_genre_rmse_log": 0.737867051,
+        "wape": 0.586824166,
+        "top10_recall": 0.353773585
+      },
+      "all": {
+        "mae": 877.780261972,
+        "bias": -167.380105874,
+        "rmse_log": 1.236322877,
+        "macro_genre_rmse_log": 0.990589984,
+        "wape": 0.741864234,
+        "top10_recall": 0.345714286
+      },
+      "Large": {
+        "mae": 775.862800792,
+        "bias": 385.524686621,
+        "rmse_log": 1.716066352,
+        "macro_genre_rmse_log": 1.282183379,
+        "wape": 1.459260674,
+        "top10_recall": 0.402877698
+      }
+    },
+    "grades": [
+      [1180, 182.684746, 862.366163, 679.681418, 679.681418, 0],
+      [176, 409.767045, 897.421737, 487.654692, 487.654692, 0],
+      [313, 502.102236, 925.795341, 423.693104, 423.693104, 0],
+      [442, 697.538462, 986.167624, 293.571321, 288.629163, 19],
+      [488, 1062.375, 1005.312902, 265.052627, -57.062098, 339],
+      [428, 1825.549065, 1178.381806, 831.867116, -647.16726, 373],
+      [300, 3338.543333, 1315.292902, 2029.581546, -2023.250431, 294],
+      [165, 6528.915152, 1554.832488, 4974.082663, -4974.082663, 165]
+    ],
+    "high": [465, 4470.610753, 1400.29082, 3074.404523, -3070.319933, 459],
+    "history": [969.801388, 789.029145],
+    "gate": [
+      [139, 1508, 22],
+      [41, 1241, 76],
+      [12, 361, 92]
+    ],
+    "val": [1.2605298, 1.2387219, 1.3106602, 1.305166, 1.2363229, 1.3074286, 1.3001529, 1.3014373, 1.3376412, 1.2853788, 1.2756224, 1.3203145],
+    "med": [944.767301, 950.674118, 954.65694, 963.247731, 944.453883, 958.552122, 963.716831, 951.072462, 981.718723, 966.319858, 943.831196, 980.657297]
+  }
+]
+</script>
+<script>
+function dashboard(){
+  const element = id => document.getElementById(id);
+  const models = JSON.parse(element('validation-data').textContent);
+  const byId = Object.fromEntries(models.map(model => [model.id, model]));
+  const baseline = byId.A2;
+  const sourceNames = {all: '전체', Medium: 'Medium', Large: 'Large'};
+  const sizes = {all: 3492, Medium: 2111, Large: 1381};
+
+  function number(value, digits = 2) {
+    return value.toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+  }
+  function change(value) {
+    return (value > 0 ? '+' : value < 0 ? '−' : '') + number(Math.abs(value));
+  }
+  function percent(value, digits = 1) {
+    return number(value * 100, digits) + '%';
+  }
+  function code(model) {
+    return `<span class="model-id model-${model.id[0].toLowerCase()}">${model.id}</span>`;
+  }
+  function modelName(model) {
+    return code(model) + model.name;
+  }
+  function fillSelect(id, available, selected, draw) {
+    const menu = element(id);
+    for (const model of available) {
+      menu.add(new Option(`${model.id} · ${model.name}`, model.id));
+    }
+    menu.value = selected;
+    menu.addEventListener('change', () => draw(byId[menu.value]));
+    draw(byId[selected]);
+  }
+
+  function architectureSpec(model) {
+    const [schedule, head, history] = model.run.split('-');
+    const source = {D0: 'Medium + Large', D1: 'Medium', D2: 'Large → Medium'}[schedule];
+    const withArtist = history === 'counts';
+    const width = withArtist ? 208 : 192;
+    const output = {single: '단일 회귀', aux: '단일 회귀 + 보조 분류', moe: '게이트 + 회귀기 3개'}[head];
+    return {source, head, withArtist, width, output};
+  }
+
+  function drawArchitecture(model) {
+    const {source, head, withArtist, width} = architectureSpec(model);
+    const schedule = model.id === 'A3' ? `Large 15에포크 → Medium ${model.stop - 15}에포크` : source;
+    element('architecture-schedule').innerHTML = `${code(model)} 학습 데이터 · ${schedule}`;
+    element('parameter-count').textContent = number(model.parameters, 0);
+    element('artist-encoder').hidden = !withArtist;
+    element('fusion-width').textContent = `128 + 64${withArtist ? ' + 16' : ''} = ${width}차원`;
+
+    const regression = `<div class="node">
+      <b>단일 회귀기</b><span>${width} → 64 → 1</span><small>회귀 출력을 −15에서 15 사이로 제한한 값이 z</small>
+    </div>`;
+    const auxiliary = `<div class="node classifier aux">
+      <b>보조 분류기 · 학습용</b><span>1~3등급 · 4~6등급 · 7~8등급</span>
+      <small>구간 분류 손실에만 사용</small>
+    </div>`;
+    const mixture = `<div class="node classifier">
+      <b>게이트 · 구간별 확률</b><small>${width} → 3 → 소프트맥스</small>
+      <div class="bands"><span>1~3등급 · p₁</span><span>4~6등급 · p₂</span><span>7~8등급 · p₃</span></div>
+    </div>
+    <div class="node">
+      <b>전문가 3개 · 구간별 예측</b><small>각각 ${width} → 64 → 1 → 지수 변환</small>
+      <div class="bands"><span>1~3등급 · y₁</span><span>4~6등급 · y₂</span><span>7~8등급 · y₃</span></div>
+    </div>`;
+    element('model-heads').innerHTML = {single: regression, aux: auxiliary + regression, moe: mixture}[head];
+    element('prediction-rule').innerHTML = head === 'moe'
+      ? '예측 재생 수 <span>= p₁ × y₁ + p₂ × y₂ + p₃ × y₃</span>'
+      : '예측 재생 수 <span>= exp(z)</span>';
+    const note = {
+      A1: 'Medium과 Large 추가분을 처음부터 섞어 학습했다. A2·A3와 같은 두 인코더와 회귀기 한 개를 썼다.',
+      A2: 'Medium만으로 학습한 기준 모델이다. B1은 여기에 보조 분류기를, C1은 아티스트 이력 인코더를 추가했다.',
+      A3: 'Large로 사전학습한 뒤 두 인코더와 회귀기 전체를 Medium으로 미세 조정했다. A2와 파라미터 수가 같다.',
+      B1: '분류 손실이 두 인코더의 학습에 영향을 준다. 최종 재생 수는 회귀기 한 개가 예측하며 구간 확률을 곱하지 않는다.',
+      B2: 'A2의 단일 회귀기를 게이트와 전문가 3개로 바꿨다. 세 전문가가 각각 예측한 재생 수를 게이트의 확률로 가중평균한다.',
+      C1: 'A2의 192차원 입력에 이력 16차원을 추가했다. 회귀기 한 개가 음원, 음향 통계, 장르와 이력을 함께 보고 예측한다.',
+      C2: '게이트와 세 전문가 모두 아티스트 이력을 함께 받는다. 세 전문가가 각각 예측한 재생 수를 게이트의 확률로 가중평균한다.'
+    };
+    element('architecture-note').textContent = note[model.id];
+  }
+
+  function architectureRow(model) {
+    const {source, withArtist, width, output} = architectureSpec(model);
+    return `<tr><th scope="row">${modelName(model)}</th><td>${source}</td>
+      <td>${withArtist ? '사용' : '미사용'}</td><td>${width}</td><td>${output}</td>
+      <td>${number(model.parameters, 0)}</td></tr>`;
+  }
+
+  // Both axes use the same MAE units. The dashed lines meet at the Medium-only baseline.
+  function drawScatter() {
+    const plot = element('scatter');
+    const x = value => 100 * (value - 930) / 70;
+    const y = value => 100 * (value - 2900) / 350;
+    const refX = x(baseline.sources.Medium.mae);
+    const refY = y(baseline.high[3]);
+    plot.innerHTML = `
+      <div class="shade" style="width:${refX}%; height:${refY}%"></div>
+      <div class="cut" style="left:${refX}%"></div>
+      <div class="cut horizontal" style="bottom:${refY}%"></div>`;
+    for (let tick = 930; tick <= 1000; tick += 10) {
+      plot.insertAdjacentHTML('beforeend',
+        `<div class="x-grid" style="left:${x(tick)}%"><span>${number(tick, 0)}</span></div>`);
+    }
+    for (let tick = 2900; tick <= 3250; tick += 50) {
+      plot.insertAdjacentHTML('beforeend',
+        `<div class="y-grid" style="bottom:${y(tick)}%"><span>${number(tick, 0)}</span></div>`);
+    }
+    const lowestMedium = Math.min(...models.map(m => m.sources.Medium.mae));
+    const lowestHigh = Math.min(...models.map(m => m.high[3]));
+    for (const model of models) {
+      const {id, name} = model;
+      const medium = model.sources.Medium.mae;
+      const high = model.high[3];
+      const left = ['A1', 'C1', 'C2'].includes(id) ? 'left' : '';
+      const label = `${id} ${name} · Medium ${number(medium)}회 · 7~8등급 ${number(high)}회`;
+      plot.insertAdjacentHTML('beforeend', `
+        <button class="dot model-${id[0].toLowerCase()} ${left}" data-key="${id}"
+          style="left:${x(medium)}%;top:${100-y(high)}%" aria-label="${label}" title="${label}">
+          <span>${id}</span>
+        </button>`);
+      element('model-list').insertAdjacentHTML('beforeend', `
+        <button class="pick model-${id[0].toLowerCase()}" data-key="${id}" aria-label="${label}">
+          <span>${modelName(model)}</span>
+          <span class="${medium === lowestMedium ? 'lowest' : ''}">${number(medium)}</span>
+          <span class="${high === lowestHigh ? 'lowest' : ''}">${number(high)}</span>
+        </button>`);
+    }
+    const choices = document.querySelectorAll('[data-key]');
+    function selectModel(id) {
+      const model = byId[id];
+      for (const choice of choices) {
+        choice.setAttribute('aria-pressed', String(choice.dataset.key === id));
+      }
+      const mediumDelta = model.sources.Medium.mae - baseline.sources.Medium.mae;
+      const highDelta = model.high[3] - baseline.high[3];
+      element('difference').innerHTML = id === 'A2'
+        ? '<strong>A2 기준선</strong> · Medium 학습곡 17,285개로 학습한 단일 회귀'
+        : `<strong>${id} − A2</strong> &nbsp; Medium ${change(mediumDelta)}회 &nbsp; · &nbsp; 7~8등급 ${change(highDelta)}회`;
+    }
+    for (const choice of choices) {
+      choice.addEventListener('click', () => selectModel(choice.dataset.key));
+    }
+    selectModel('A3');
+  }
+
+  function drawSource(source) {
+    const fields = ['mae', 'rmse_log', 'wape', 'macro_genre_rmse_log', 'bias', 'top10_recall'];
+    function score(model, field) {
+      const value = model.sources[source][field];
+      if (field === 'top10_recall') return -value;
+      return field === 'bias' ? Math.abs(value) : value;
+    }
+    const best = fields.map(field => Math.min(...models.map(model => score(model, field))));
+    const leader = models.find(model => model.sources[source].mae === best[0]);
+    element('source-summary').textContent =
+      `${sourceNames[source]} ${number(sizes[source], 0)}곡에서 MAE가 가장 낮은 모델은 ${leader.name}(${leader.id})로, 곡당 오차는 ${number(best[0])}회다.`;
+    element('source-table').innerHTML = models.map(model => {
+      const cells = fields.map((field, index) => {
+        const value = model.sources[source][field];
+        let text = number(value, 4);
+        if (field === 'mae') text = number(value);
+        if (field === 'bias') text = change(value);
+        if (field === 'wape' || field === 'top10_recall') text = percent(value, 2);
+        const win = Math.abs(score(model, field) - best[index]) < 1e-10;
+        return `<td class="${win ? 'win' : ''}">${text}</td>`;
+      });
+      return `<tr><th scope="row">${modelName(model)}</th>${cells.join('')}</tr>`;
+    }).join('');
+    for (const button of document.querySelectorAll('[data-source]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.source === source));
+    }
+  }
+
+  function drawGrades(model) {
+    const chart = element('bars');
+    const denominator = model.sources.all.mae * sizes.all;
+    chart.innerHTML = '';
+    for (const tick of [0, 2000, 4000, 6000]) {
+      chart.insertAdjacentHTML('beforeend', `
+        <div class="y-grid" style="bottom:${tick / 70}%"><span>${number(tick, 0)}</span></div>`);
+    }
+    const bars = model.grades.map(([count, actual, predicted], index) => {
+      const grade = index + 1;
+      const label = `${grade}등급 · ${number(count, 0)}곡\n실제 ${number(actual)}회\n예측 ${number(predicted)}회`;
+      return `<div class="bar-group" tabindex="0" data-grade="${grade}등급" role="img" aria-label="${label}">
+        <i class="actual" style="--height:${actual / 70}%"></i>
+        <i class="forecast" style="--height:${predicted / 70}%"></i>
+      </div>`;
+    });
+    chart.insertAdjacentHTML('beforeend', `<div class="bars">${bars.join('')}</div>`);
+    const low = model.grades[0];
+    const top = model.grades[7];
+    element('bar-note').textContent =
+      `${model.id}의 1등급 평균 예측은 실제보다 ${number(low[4])}회 높았고, 8등급 평균은 ${number(-top[4])}회 낮았다.`;
+    const [count, actual, predicted, mae, bias, underestimated] = model.high;
+    element('high').innerHTML = `
+      <h3>${model.id} · 7~8등급 ${count}곡의 평균 과소예측</h3>
+      <div class="big">${number(-bias)}회</div>
+      <p>실제 평균 ${number(actual)}회<br>예측 평균 ${number(predicted)}회</p>
+      <p>${count}곡 중 <b>${underestimated}곡</b>을 낮게 예측했다. 검증곡의 ${percent(count / sizes.all)}가 전체 절대오차의 <b>${percent(mae * count / denominator)}</b>를 차지했다.</p>`;
+    element('grade-table').innerHTML = model.grades.map(([n, truth, pred, error, offset], i) => `
+      <tr><th scope="row">${i+1}등급</th><td>${number(n, 0)}</td><td>${number(truth)}</td>
+      <td>${number(pred)}</td><td>${number(error)}</td><td>${change(offset)}</td>
+      <td>${percent(error * n / denominator, 2)}</td></tr>`).join('');
+  }
+
+  function drawHistory() {
+    const {A2, B2, C1, C2} = byId;
+    const groups = [
+      ['확인', 296, model => model.history[1]],
+      ['미확인', 1815, model => model.history[0]],
+      ['전체', 2111, model => model.sources.Medium.mae]
+    ];
+    element('history').innerHTML = groups.map(([label, count, mae]) => `
+      <tr><th scope="row">${label}</th><td>${number(count, 0)}</td>
+      <td>${change(mae(C1) - mae(A2))}회</td><td>${change(mae(C2) - mae(B2))}회</td></tr>`).join('');
+  }
+
+  function drawGate(model) {
+    const middle = model.gate.reduce((sum, row) => sum + row[1], 0);
+    const correct = model.gate[2][2];
+    element('gate-copy').textContent =
+      `${model.id} 모델은 전체 검증곡의 ${percent(middle / sizes.all)}를 중간 구간으로 분류했다. 실제 7~8등급 465곡 중 ${correct}곡을 고인기 구간으로 분류해 재현율은 ${percent(correct / 465, 2)}였다.`;
+    element('gate-table').innerHTML = model.gate.map((row, i) => {
+      const total = row.reduce((sum, n) => sum + n, 0);
+      const cells = row.map(count => {
+        const rate = count / total;
+        const ink = rate > .61 ? 'white' : '#15393b';
+        const bg = `rgba(0, 102, 95, ${.05 + .94 * rate})`;
+        return `<td style="--cell-ink:${ink};--cell-bg:${bg}">${number(count, 0)}<small>${percent(rate)}</small></td>`;
+      });
+      const label = ['1~3등급', '4~6등급', '7~8등급'][i];
+      return `<tr><th scope="row">${label}</th>${cells.join('')}</tr>`;
+    }).join('');
+  }
+
+  function drawTraining() {
+    element('times').innerHTML = models.map(model => `
+      <tr class="model-${model.id[0].toLowerCase()}">
+        <th scope="row">${modelName(model)}</th>
+        <td><div style="display:flex;align-items:center;gap:12px">
+          <div class="time-track" style="flex:1"><i style="width:${model.time / 60}%"></i></div>
+          <span style="width:38px">${number(model.time / 60, 1)}</span>
+        </div></td>
+        <td>${model.best} / ${model.stop}</td><td>${number(model.steps, 0)}</td>
+        <td>${number(model.sources.all.rmse_log, 4)}</td>
+      </tr>`).join('');
+    element('provenance').innerHTML = models.map(model => {
+      const group = {A:'sources', B:'heads', C:'artist'}[model.id[0]];
+      const [schedule, head] = model.run.split('-');
+      return `<tr><th scope="row">${modelName(model)}</th>
+        <td><code>full-${group}-s42/${schedule}-${head}/</code></td><td><code>${model.run}</code></td></tr>`;
+    }).join('');
+  }
+
+  function drawEpochs(model) {
+    element('epochs').innerHTML = model.val.map((error, i) => {
+      const epoch = i + 1;
+      const pretraining = model.id === 'A3' && epoch <= 15;
+      const source = model.id === 'A1' ? 'Medium + Large' : pretraining ? 'Large' : 'Medium';
+      const status = epoch === model.best ? '선택' : pretraining ? '사전학습' : '—';
+      return `<tr><th scope="row">${epoch}</th><td>${source}</td><td>${number(error, 5)}</td>
+        <td>${number(model.med[i])}</td><td class="${epoch === model.best ? 'win' : ''}">${status}</td></tr>`;
+    }).join('');
+  }
+
+  drawScatter();
+  fillSelect('architecture-model', models, 'C2', drawArchitecture);
+  element('architecture-table').innerHTML = models.map(architectureRow).join('');
+  drawSource('all');
+  for (const button of document.querySelectorAll('[data-source]')) {
+    button.addEventListener('click', () => drawSource(button.dataset.source));
+  }
+  fillSelect('grade-model', models, 'A3', drawGrades);
+  drawHistory();
+  fillSelect('gate-model', models.filter(model => model.gate), 'C2', drawGate);
+  drawTraining();
+  fillSelect('epoch-model', models, 'A3', drawEpochs);
+  element('print').addEventListener('click', () => window.print());
+}
+dashboard();
+</script>
+</body>
+</html>
