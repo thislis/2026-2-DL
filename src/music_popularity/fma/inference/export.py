@@ -53,16 +53,22 @@ def _figure(method, result):
     return out.getvalue()
 
 
-def export_report(prediction, explanations=None, output=None):
+def export_report(prediction, explanations=None, output=None, *, comparison=None):
     """Return a ZIP; optionally atomically publish its files to a new directory."""
     explanations = explanations or {"methods": {}}
     files = {"prediction.json": _encode_json(prediction)}
     sections = []
-    advice = build_advice(explanations)
+    if comparison is not None:
+        files["edits/comparison.json"] = _encode_json(comparison)
+        sections.append("<h2>편집 전후 비교</h2><pre>" +
+                        html.escape(files["edits/comparison.json"].decode()) + "</pre>")
+    advice = None
+    if prediction.get("target") != "stanine_grade":
+        advice = build_advice(explanations)
     if advice:
         files["advice/advice.json"] = _encode_json(advice)
         items = "".join(f"<li>{html.escape(line)}</li>" for line in render_advice_lines(advice))
-        sections.append(f"<h2>조언 (음악가 관점)</h2><ul>{items}</ul>")
+        sections.append(f"<h2>예시 조언 (음악가 관점)</h2><p>기존 SHAP 설명에 연결한 예시 문구입니다.</p><ul>{items}</ul>")
     compact = {key: value for key, value in explanations.items() if key != "methods"}
     compact["methods"] = {}
     arrays = {}

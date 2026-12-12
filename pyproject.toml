@@ -9,7 +9,7 @@ fma = [
   "numpy>=1.26,<3", "scipy>=1.13,<2", "torch==2.14.1",
   "librosa>=0.11,<0.12", "soundfile>=0.13,<0.14", "pyarrow>=18,<24",
   "lightgbm>=4.5,<5", "shap>=0.48,<0.51", "captum>=0.8,<0.9",
-  "matplotlib>=3.9,<4",
+  "matplotlib>=3.9,<4", "pyebur128>=0.1.1,<0.2",
 ]
 gui = ["streamlit>=1.45,<2", "plotly>=6,<7"]
 

@@ -139,7 +139,7 @@ class ExperimentInputs:
             with np.load(path, allow_pickle=False) as stored:
                 return {key: stored[key] for key in stored.files}, digest
 
-    def batches(self, stats):
+    def batches(self, stats, *, known_genre_ids=None):
         self._open_bank()
         if (self.device.type == "cuda" and self._device_mels is None
                 and torch.cuda.mem_get_info(self.device)[0] > self.mels.nbytes + 7 * 1024**3):
@@ -149,7 +149,10 @@ class ExperimentInputs:
             self._device_mels = bank
         numeric = torch.as_tensor(normalize_numeric(self.raw_numeric, stats), device=self.device)
         masks = torch.tensor(self.masks, device=self.device)
-        genres = torch.as_tensor(self.genres, device=self.device)
+        genre_ids = self.genres
+        if known_genre_ids is not None:
+            genre_ids = np.where(np.isin(genre_ids, known_genre_ids), genre_ids, 0)
+        genres = torch.as_tensor(genre_ids, device=self.device)
         mean = torch.tensor(stats["mel_mean"], device=self.device).view(1, 128, 1)
         std = torch.tensor(stats["mel_std"], device=self.device).view(1, 128, 1)
 

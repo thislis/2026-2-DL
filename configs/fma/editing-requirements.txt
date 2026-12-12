@@ -1,0 +1,9 @@
+# Install with uv --torch-backend cu130 (or cpu) in runs/editing-env.
+torch==2.13.0
+torchaudio==2.11.0
+numpy==1.26.4
+scipy==1.17.1
+demucs==4.0.1
+stemfx==0.2.0
+multiafx==0.1.1
+audiomentations==0.43.1

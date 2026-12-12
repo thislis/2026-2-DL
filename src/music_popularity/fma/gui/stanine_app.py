@@ -165,8 +165,6 @@ def main(bundle_path=None):
                       captions=["s42-audio" if grade_path == DEFAULT_BUNDLE else "사용자 지정 등급 모델",
                                 "fusion-s42"])
     grade = target == "grade"
-    if grade and "job" in st.session_state:
-        count_app._reset_for_input(None)
     if grade:
         path = grade_path
     else:
@@ -228,6 +226,8 @@ def main(bundle_path=None):
     from ..stanine_inference import predict_clip, prepare_clip
 
     key = (source_hash, genre, start, artist_id, digest, device)
+    count_app._reset_for_input(key)
+    count_app._collect_job()
     state = st.session_state.get("stanine_analysis")
     if state is None or state["key"] != key:
         st.session_state.pop("stanine_method", None)
@@ -243,6 +243,10 @@ def main(bundle_path=None):
         st.session_state["stanine_analysis"] = state
     clip, prediction = state["clip"], state["prediction"]
     _grade_card(title, prediction)
+    if "job" in st.session_state:
+        count_app._job_progress()
+    if bundle.config["variant"] == "audio":
+        count_app.editor.panel(bundle, source, clip, {"methods": state["methods"]})
     end = clip.segment_start_sec + clip.valid_samples / clip.sample_rate
     st.caption(f"분석한 음원 · 원곡 {clip.segment_start_sec:.1f}~{end:.1f}초")
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))
@@ -261,7 +265,7 @@ def main(bundle_path=None):
                 complete = all(entry.get("status") == "completed" for entry in state["methods"].values())
                 explanation = {**state["explanation"], "methods": state["methods"],
                                "status": "completed" if complete else "partial"}
-                state["report"] = export_report(prediction, explanation)
+                state["report"] = export_report(prediction, explanation, comparison=st.session_state.get("edit_report"))
         if "report" in state:
             st.download_button("분석 보고서 다운로드", state["report"], "fma-stanine-analysis.zip",
                                mime="application/zip")

@@ -29,3 +29,7 @@
 | FMA 재생 수 예측 개선 버전 | [구현 계획](docs/improve-performance/implementation-plan.md) · [실행 가이드](docs/improve-performance/run-guide.md) · [실험 결과](docs/improve-performance/results.md) |
 | FMA Rankit·스테나인 인기 등급 버전 | [최종 비교 보고서 (HTML)](docs/stanine-and-Rankit/final-model-comparison.html) · [음원 GUI·학습 실행 가이드](docs/stanine-and-Rankit/run-guide.md) · [실험 결과](docs/stanine-and-Rankit/results.md) · [구현·실험 계획](docs/stanine-and-Rankit/implementation-plan.md) · [Large 단일 장르 보강 계획](docs/stanine-and-Rankit/large-single-genre-plan.md) |
 | FMA 재생 수·스테나인 예측의 장르별 이상치·불균형 처리 | [과제별 8조건 실험 실행 가이드](docs/add-preprocessing-and-solve-data-imbalance/run-guide.md) · [비교 실험 설계](docs/add-preprocessing-and-solve-data-imbalance/implementation-plan.md) |
+| FMA 9등급 제외와 재생 수 분포 조정 | [학습·재개·평가 실행 가이드](docs/level9-get-out/run-guide.md) · [Experimental 학습곡 사용 여부를 포함한 비교 설계](docs/level9-get-out/implementation-plan.md) |
+| FMA 정제 데이터셋 | [정제 계획](docs/fma-normalized/plan.md) · [생성과 사용](docs/fma-normalized/run-guide.md) · [곡 수·분포·검증 결과](docs/fma-normalized/results.md) |
+| FMA normalized-v2.5 | [학습·검증·테스트에서 9등급을 제외한 데이터셋 생성과 사용](docs/normalized-v2.5/run-guide.md) |
+| FMA 음원 편집 피드백 | [GUI 실행·편집·검증 결과](docs/audio-editing/run-guide.md) · [악기 분리·StemFX 준비](docs/audio-editing/model-setup.md) · [블라인드 청취 평가](docs/audio-editing/listening-guide.md) · [재편곡·선호 탐색 실험](docs/audio-editing/research-guide.md) · [구현 설계](docs/audio-editing/implementation-plan.md) · [방법 조사](docs/audio-editing/method-review.md) · [평가 계획](docs/audio-editing/evaluation-protocol.md) |

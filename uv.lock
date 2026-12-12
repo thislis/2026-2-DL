@@ -711,6 +711,7 @@ fma = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "pyarrow" },
+    { name = "pyebur128" },
     { name = "scipy" },
     { name = "shap" },
     { name = "soundfile" },
@@ -739,6 +740,7 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.2,<3" },
     { name = "plotly", marker = "extra == 'gui'", specifier = ">=6,<7" },
     { name = "pyarrow", marker = "extra == 'fma'", specifier = ">=18,<24" },
+    { name = "pyebur128", marker = "extra == 'fma'", specifier = ">=0.1.1,<0.2" },
     { name = "scikit-learn", specifier = ">=1.5,<2" },
     { name = "scipy", marker = "extra == 'fma'", specifier = ">=1.13,<2" },
     { name = "shap", marker = "extra == 'fma'", specifier = ">=0.48,<0.51" },
@@ -1161,6 +1163,42 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/f4/c9/f71032fca47ecc09d30904d9a610234b07139f89eabc2f054b141edcc30f/pydeck-0.9.3.tar.gz", hash = "sha256:695775cbfe51f5fdffbd9735ba469987fdc5efc96bc40a0ee4808170509c78b2", size = 5900912, upload-time = "2026-07-02T23:27:08.704Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6f/34/3998411437aff304a9ed4fa37a6fe1ef3132bcd2b5eac59851b80c86123c/pydeck-0.9.3-py2.py3-none-any.whl", hash = "sha256:d8a47c11c81fb12d51b1feb42427ff4f0e13cb599e48931021b2cba98b6849a6", size = 11428091, upload-time = "2026-07-02T23:27:06.399Z" },
+]
+
+[[package]]
+name = "pyebur128"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/94/9638ba34c6958c6b5d03cf6552342e1fab82a00e5e7591241367ee8026bd/pyebur128-0.1.1.tar.gz", hash = "sha256:a1d7fcc2e5abaa5aea3c8c3a8aff018f7adf9089976754f3ddf79d71926483bb", size = 214422, upload-time = "2024-09-07T04:57:28.401Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ef/7e/2c62ed7c7db1eb9710be7ce8adab5a0669d3dcaeb7b115914e1d61a46d3a/pyebur128-0.1.1-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:2bb56a152e56d5a49f0a9a4ecb6e0bcd7c082960d4e0f02a1329e2b7c98c44ed", size = 332319, upload-time = "2024-09-07T04:56:15.969Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/1d/cb243762f2737259e2e7ac228ac91f84b2ac50f59ebf39a24013f1bd7dcb/pyebur128-0.1.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:1383e8ee11f4f8de485d6118ba0a58bb64074c627c3ec55031f2c67eb66a2df5", size = 319445, upload-time = "2024-09-07T04:56:16.964Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/fc/adf95569324a259e03b1ac601f36d0610aff2fa1209c79016eff6355f3ee/pyebur128-0.1.1-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:a6a5e75445f0a24c104e58070f75e280ba85972591a9c138dc659ace0a4ee9f2", size = 937823, upload-time = "2024-09-07T04:56:18.178Z" },
+    { url = "https://files.pythonhosted.org/packages/27/30/1358228468f619fd9ee5539e6628a765a732244b9d60fb08a5b2957ff7c1/pyebur128-0.1.1-cp311-cp311-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:81cd68be10334209963dbf2cd5a8bfccfc2dd3df727841b4d51956a65f404554", size = 976110, upload-time = "2024-09-07T04:56:19.29Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/aa/f713aacfbf079d810d9ee0aaf77abf9b951c1d83bb73048dc05c3696b3d2/pyebur128-0.1.1-cp311-cp311-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:68e25a6ec79f9f3db117059b7e865464c5be0b7873458557f364a488a6336fbd", size = 963757, upload-time = "2024-09-07T04:56:20.69Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/81/c4a384325025452b238eee216f00a17cdc4b3ba923eec8e0438924f40769/pyebur128-0.1.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:445661a6edd1a920ce0fab9bf46f4a7e0399e6be37f3936602db793ea4b45d46", size = 950534, upload-time = "2024-09-07T04:56:21.782Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/9c/d90765f84c8b94a32bcafb28eae53f3231416cd554f54fc574041df393f8/pyebur128-0.1.1-cp311-cp311-manylinux_2_5_i686.manylinux1_i686.manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:7d9fd32301363c526309265964ec8777f5120e960da736359a2df9048c00ad6a", size = 911242, upload-time = "2024-09-07T04:56:23.302Z" },
+    { url = "https://files.pythonhosted.org/packages/30/22/0d04261a660c2f67d5323bdb9315414eb3d110b39324e705c63632fbd231/pyebur128-0.1.1-cp311-cp311-musllinux_1_2_aarch64.whl", hash = "sha256:fc37dca013d926428c55d237a530b825a83e4b339889f2dee0bcf4e5f257c89a", size = 945228, upload-time = "2024-09-07T04:56:25.03Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/67/5d6eaeee18512e0e234530d8ef225d7ea7f2a9cde0b0ed72b44aaf89b664/pyebur128-0.1.1-cp311-cp311-musllinux_1_2_i686.whl", hash = "sha256:46c59dd8ed2e90f3d24272da787fa99efaeb3cce96e302f9716ec3aa92ceb245", size = 939359, upload-time = "2024-09-07T04:56:26.673Z" },
+    { url = "https://files.pythonhosted.org/packages/fe/43/83047cfc6d5ea8d2c7e971f47e87893bba0e39913d71821ffdf9367630d1/pyebur128-0.1.1-cp311-cp311-musllinux_1_2_ppc64le.whl", hash = "sha256:7b2116b14561a00764ea5a7598cbe341c33cbf529dd5d365c90bbb92b92d2282", size = 997086, upload-time = "2024-09-07T04:56:27.986Z" },
+    { url = "https://files.pythonhosted.org/packages/76/ca/6a07f1d7892fce8aff36082a14a60e3a7c27b7e7f7d4c262a827c9c8eadf/pyebur128-0.1.1-cp311-cp311-musllinux_1_2_s390x.whl", hash = "sha256:649fdfe8914a7a631f0952dbf98e60d0d862efbbc7875572d9c553acfa6e274d", size = 1010596, upload-time = "2024-09-07T04:56:29.611Z" },
+    { url = "https://files.pythonhosted.org/packages/21/3d/9ac4fade8e2803b2e001158e09a3a409875bdcbaa6066082c32046bc237a/pyebur128-0.1.1-cp311-cp311-musllinux_1_2_x86_64.whl", hash = "sha256:6d01ade0acd1aa74ab044254abbfe1eec3117da1b21142d272c20612e385cecd", size = 975186, upload-time = "2024-09-07T04:56:30.77Z" },
+    { url = "https://files.pythonhosted.org/packages/52/11/6a905be1d33c3a84c4e9bcee11169a1ca7b412bfac44eb277cd753e6c6aa/pyebur128-0.1.1-cp311-cp311-win32.whl", hash = "sha256:3f8cefb380026afe7cac6ea60b1b7baa310335fbd2c94523f2ad6f3411b6e73f", size = 296267, upload-time = "2024-09-07T04:56:31.826Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/58/dde8644693d69ffdd2a5778bfa27caca6e75f6234b9095075f8e562eb4c8/pyebur128-0.1.1-cp311-cp311-win_amd64.whl", hash = "sha256:f9a14ac00897892230c5054316b83accd7a0ded0054f77adc06424be234db520", size = 316225, upload-time = "2024-09-07T04:56:32.782Z" },
+    { url = "https://files.pythonhosted.org/packages/01/05/da41ac5b205e7fece8a6dd6af15dcfb0698dcd456358958218b01136446d/pyebur128-0.1.1-cp312-cp312-macosx_10_9_x86_64.whl", hash = "sha256:8cd2167ce1638c9c3cc55b8199d806e4e32a16157b8b9e60d033c5956500b660", size = 332087, upload-time = "2024-09-07T04:56:34.417Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/bd/692ca32f4eb6e617eb259bde360edb8f1542103e4fe2031176dc78ff0f1f/pyebur128-0.1.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:8f7a4e6303f729bb58c9ea897e8e8c624824f78797a465569c54236aaa8be3e7", size = 320116, upload-time = "2024-09-07T04:56:35.433Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/b0/069c036d33a8b163d4a8d895b2e6356de44c6179ac335574d52e12ea859f/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:f727c0fd47dc1bb47012aba85b15ea784c66a6d67d165dc35c12778a2b2cdfae", size = 924636, upload-time = "2024-09-07T04:56:36.487Z" },
+    { url = "https://files.pythonhosted.org/packages/38/28/ee121b1754eb258832f807eec112cc58a3fa427d030583cd9703c9586f23/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_ppc64le.manylinux2014_ppc64le.whl", hash = "sha256:de47558f6f32633f3596db9575a32db8582e75edbf1159a7bacfa1e6cedbec59", size = 961273, upload-time = "2024-09-07T04:56:37.554Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/cd/026b8a16728f178fccf22c3e83a8acd9a1e3d79c3cc2808c3e4a1d8450ee/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:3da0357ddee18ae16d9d94791618173db08ce3931b61fb5790f9aef08d5d19af", size = 952177, upload-time = "2024-09-07T04:56:38.703Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/fe/de73aab55b2416fd54179fd7ce0a182a89e2dd708b487f964fdad99bf922/pyebur128-0.1.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:104a9331d59d6362744603353761473ceb8eaa2a6391f3829cf5e87338651d3e", size = 939650, upload-time = "2024-09-07T04:56:40.208Z" },
+    { url = "https://files.pythonhosted.org/packages/20/17/7c618ed06ac9965b393b33cbc681fe5fe0d1ee11e17eee44c12ad354d8d0/pyebur128-0.1.1-cp312-cp312-manylinux_2_5_i686.manylinux1_i686.manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:d3ce31f46953a93f154c3371b17474f2a7174ab63c4ec28c20bcd203c0c29d4a", size = 899036, upload-time = "2024-09-07T04:56:41.357Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/1e/05ee631174894284be01b06b58140f475bc76bbfb5b1c36eba97a1b57755/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:4644a9863929f4e129a151b1bce59dbc1c912144cdde6867938b5f3c64c6a793", size = 921811, upload-time = "2024-09-07T04:56:42.519Z" },
+    { url = "https://files.pythonhosted.org/packages/51/37/4a3fcb2c59eeb5b02c1f80676f7f9a04ca6991aa9a768fbc08c7d034e5b0/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:9278fc911c83705ed6b3f82ff16d26b39bc62a6a096eb2f1646b639e031919c3", size = 914984, upload-time = "2024-09-07T04:56:43.726Z" },
+    { url = "https://files.pythonhosted.org/packages/de/69/6d71f2f4a3a4ff9b9d6f8d9f94753df0ae77f6d8f7dddc66b56f0f9ed8c7/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_ppc64le.whl", hash = "sha256:d52f209a26a1f794f562e8f5ee017f8fb2bb797aa0a5f1515b1eefe571e5fb9a", size = 955924, upload-time = "2024-09-07T04:56:44.902Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/36/72a721258ca97bce6d8888c949167ead18c4978f99bfcaffeaf78db853ca/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_s390x.whl", hash = "sha256:4c41e1e6c1466c14295a3e8d15a3133c6014ade753f9cb6ed0791589432bf1e5", size = 971384, upload-time = "2024-09-07T04:56:46.038Z" },
+    { url = "https://files.pythonhosted.org/packages/73/ac/e9589bca5215fc2fcdb40a47c5ae505e26fc019088f9137da912e2acb1d6/pyebur128-0.1.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:92f3ccf780a22b020e94eb3c5e926c710b5cbf88dbb14a0304a1cafc970a7670", size = 948790, upload-time = "2024-09-07T04:56:47.257Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/12/7f1feaf2e768dc595d758e65db7f28d1c6b8db4b4cd46ef43051053b6749/pyebur128-0.1.1-cp312-cp312-win32.whl", hash = "sha256:e64ae1cd530c3de10ec339e33c0c454d29392dad16713180c41eab9dd486cd06", size = 296112, upload-time = "2024-09-07T04:56:48.739Z" },
+    { url = "https://files.pythonhosted.org/packages/54/93/fa00eacfff9daa785319d445bffdd358241128573c2a31a757c8b41e81cc/pyebur128-0.1.1-cp312-cp312-win_amd64.whl", hash = "sha256:c24f809c922861c1a59ac8a2e1ea150b1bc2612564a9b0f651577d0e9ce61033", size = 315835, upload-time = "2024-09-07T04:56:49.794Z" },
 ]
 
 [[package]]

@@ -10,7 +10,7 @@ import tomllib
 import numpy as np
 import streamlit as st
 
-from ..advice import build_advice
+from . import editor
 from ..inference.bundle import file_hash, json_value, load_bundle
 from ..inference.export import export_report
 from ..inference.intervals import load_interval_profile, prediction_interval
@@ -51,8 +51,11 @@ def _reset_for_input(key):
     previous = st.session_state.get("job")
     if previous:
         previous.cancel()
-    for name in ("clip", "prediction", "explanations", "report", "job", "job_kind", "last_error"):
+    for name in ("clip", "prediction", "explanations", "report", "job", "job_kind", "last_error", "editor"):
         st.session_state.pop(name, None)
+    for name in list(st.session_state):
+        if name.startswith("edit_"):
+            del st.session_state[name]
     st.session_state["input_key"] = key
 
 
@@ -63,9 +66,15 @@ def _collect_job():
     snapshot = job.snapshot()
     if snapshot["state"] not in {"completed", "partial", "cancelled", "failed"}:
         return
-    if snapshot["state"] in {"completed", "partial"} and job.request_key == st.session_state.get("input_key"):
+    if job.request_key != st.session_state.get("input_key"):
+        st.session_state.pop("job", None)
+        return
+    editing = st.session_state.get("job_kind") == "edit"
+    if snapshot["state"] in {"completed", "partial"}:
         result = job.result
-        if st.session_state.get("job_kind") == "predict":
+        if editing:
+            editor.collect_edit(result)
+        elif st.session_state.get("job_kind") == "predict":
             st.session_state["clip"] = result["clip"]
             st.session_state["prediction"] = result["prediction"]
             if result.get("explanations"):
@@ -79,6 +88,8 @@ def _collect_job():
             while len(cache) > 8:
                 cache.pop(next(iter(cache)))
         st.session_state.pop("report", None)
+    elif editing:
+        st.session_state["edit_error"] = snapshot["error"] or "편집을 취소했습니다."
     elif snapshot["state"] == "failed":
         st.session_state["last_error"] = snapshot["error"]
     elif snapshot["state"] == "cancelled":
@@ -151,39 +162,7 @@ def _audio_source(settings):
     return source, sha256(source).hexdigest(), segment, fixed_genre, truth, Path(upload.name).stem
 
 
-DIMENSION_ICONS = {"harmony": "🎼", "timbre": "🎛️", "brightness": "✨",
-                   "dynamics": "🔊", "genre": "🏷️"}
-
-
-def _render_advice_card(bundle, explanations):
-    advice = build_advice(explanations)
-    if advice is None:
-        if "group-shap" in bundle.methods:
-            st.info("곡별 조언 카드는 아래 '추가 설명 계산'에서 group-shap을 실행하면 표시됩니다.")
-        return
-    st.subheader("이 곡, 어떻게 손볼까?")
-    st.caption("group-shap 기여 기반 · 모델의 입력 반응 설명이며 음악 수정의 인과 효과는 아닙니다")
-    st.markdown(f"**{advice['summary']}**")
-    for entry in advice["dimensions"]:
-        raises = entry["direction"] == "raises"
-        accent, badge = ("#3fae7a", "● 유지") if raises else ("#e08a2e", "● 변경")
-        with st.container(border=True):
-            st.markdown(
-                f"<span style='color:{accent};font-weight:700;'>{badge}</span>"
-                f"<span style='opacity:.7;'>　{DIMENSION_ICONS.get(entry['dimension'], '🎵')} {entry['label']}</span>",
-                unsafe_allow_html=True)
-            st.markdown(
-                f"<p style='font-size:1.3rem;font-weight:700;line-height:1.5;margin:.3rem 0 .45rem 0;'>"
-                f"{entry['action']}</p>",
-                unsafe_allow_html=True)
-            st.markdown(
-                f"기여도 <span style='color:{accent};font-weight:600;'>{entry['contribution']:+.3f}</span> "
-                f"log_listens · 전체 기여 중 {entry['share']:.0%}",
-                unsafe_allow_html=True)
-    st.caption(advice["notes"])
-
-
-def _render_results(bundle, truth, title, settings):
+def _render_results(bundle, truth, title, settings, source):
     clip = st.session_state.get("clip")
     prediction = st.session_state.get("prediction")
     if clip is None or prediction is None:
@@ -196,7 +175,8 @@ def _render_results(bundle, truth, title, settings):
     estimate_card(title, prediction.get("predicted_listens_inverse"), reference,
                   np.expm1(truth) if truth is not None else None,
                   clip.genre if clip.genre_id else None, interval=prediction.get("prediction_interval"))
-    _render_advice_card(bundle, st.session_state.get("explanations"))
+    editor.panel(bundle, source, clip, st.session_state.get("explanations"), settings["job_timeout_seconds"])
+    st.caption("모델이 분석한 모노 클립")
     st.audio(audio_bytes(clip.waveform[:clip.valid_samples], clip.sample_rate))
     results = st.session_state.get("explanations", {}).get("methods", {})
     cam = results.get("gradcam", {})
@@ -285,7 +265,8 @@ def _render_details(bundle, clip, prediction, results):
                 st.json(json_value({key: value for key, value in result.items() if not isinstance(value, np.ndarray)}))
     if st.button("보고서 만들기", disabled="job" in st.session_state):
         with st.spinner("그림과 결과를 묶는 중"):
-            st.session_state["report"] = export_report(prediction, st.session_state.get("explanations"))
+            st.session_state["report"] = export_report(
+                prediction, st.session_state.get("explanations"), comparison=st.session_state.get("edit_report"))
     if "report" in st.session_state:
         st.download_button("분석 보고서 ZIP 다운로드", st.session_state["report"], file_name="fma-analysis.zip", mime="application/zip")
 
@@ -342,7 +323,10 @@ def render_count_analysis(bundle, settings, source, source_hash, segment, genre,
             interval_profile = load_interval_profile(settings["interval_profile"], bundle.manifest)
         except (OSError, KeyError, TypeError, ValueError) as exc:
             st.warning(f"예측 범위를 불러올 수 없어 점예측만 표시합니다. {exc}")
-    request_key = sha256(json.dumps([bundle.manifest, source_hash, segment, genre, device, interval_profile], sort_keys=True).encode()).hexdigest()
+    inputs = [bundle.manifest, source_hash, segment, genre, device]
+    if interval_profile is not None:
+        inputs.append(interval_profile)
+    request_key = sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     changed = st.session_state.get("input_key") != request_key
     _reset_for_input(request_key)
     _collect_job()
@@ -370,7 +354,7 @@ def render_count_analysis(bundle, settings, source, source_hash, segment, genre,
         st.rerun()
     if "job" in st.session_state:
         _job_progress()
-    _render_results(bundle, truth, title, settings)
+    _render_results(bundle, truth, title, settings, source)
     if st.session_state.get("prediction"):
         with st.expander("추가 설명 계산 · SHAP / Integrated Gradients"):
             methods = st.multiselect("계산할 설명", bundle.methods, default=bundle.methods)

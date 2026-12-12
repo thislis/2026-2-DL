@@ -201,3 +201,71 @@ def test_regression_targets_and_unclipped_validation(experiment_inputs, fit_opti
                 training.predict_condition(experiment_inputs, checkpoint, [99, 8], split="test")
     finally:
         torch.set_num_threads(original_threads)
+
+
+@pytest.mark.parametrize("interrupted_epoch", [6, 7])
+def test_early_stopping_resume_at_patience_boundary(experiment_inputs, fit_options, tmp_path, monkeypatch,
+                                                     interrupted_epoch):
+    params = {**fit_options["training"], "epochs": 10, "early_stopping": {"patience": 3, "min_delta": .25}}
+    options = {**fit_options, "training": params, "task": "listens"}
+    # Epoch 3 improves by exactly min_delta, epoch 4 exceeds it, and epoch 7 ties epoch 6.
+    errors = [1.0, .875, .75, .625, .5625, .5, .5]
+    monkeypatch.setattr(training, "_log_targets", lambda inputs, rows: np.zeros(len(rows)))
+    write_checkpoint = training._write_epoch_checkpoint
+
+    def interrupt(path, state):
+        write_checkpoint(path, state)
+        if path.name == "recent.pt" and len(state["history"]) == interrupted_epoch:
+            raise InterruptedError("interrupt after saving a completed epoch")
+
+    def use_validation_history():
+        values = iter(errors)
+        monkeypatch.setattr(training, "_predict", lambda model, batch, rows, size, task: np.full(len(rows), next(values)))
+
+    original_threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        use_validation_history()
+        full = training.fit_condition(experiment_inputs, tmp_path / "full", **options)
+        use_validation_history()
+        with monkeypatch.context() as patch:
+            patch.setattr(training, "_write_epoch_checkpoint", interrupt)
+            with pytest.raises(InterruptedError):
+                training.fit_condition(experiment_inputs, tmp_path / "resumed", **options)
+        resumed = training.fit_condition(experiment_inputs, tmp_path / "resumed", **options)
+        expected = load_json(full.parent / "selection.json")
+        actual = load_json(resumed.parent / "selection.json")
+        assert actual.pop("elapsed_seconds") > 0 and expected.pop("elapsed_seconds") > 0
+        assert actual == expected
+        assert (actual["stop_reason"], actual["completed_epochs"], actual["epoch"]) == ("patience", 7, 6)
+        assert actual["optimizer_steps"] == 21
+        history = pd.read_csv(resumed.parent / "history.csv")
+        assert history.epochs_without_improvement.tolist() == [0, 1, 2, 0, 1, 2, 3]
+        assert history.early_stop_reference.tolist() == [1, 1, 1, .625, .625, .625, .625]
+    finally:
+        torch.set_num_threads(original_threads)
+
+
+def test_held_out_genre_uses_unk_for_validation_and_saved_predictions(experiment_inputs, fit_options, tmp_path,
+                                                                      monkeypatch):
+    params = {**fit_options["training"], "epochs": 1, "early_stopping": {"patience": 5, "min_delta": .001}}
+    options = {**fit_options, "train_ids": [21, 4, 3], "training": params, "unknown_unseen_genres": True}
+    observed = []
+    original_predict = training._predict
+
+    def record_inputs(model, batch, rows, batch_size, task):
+        observed.append(batch(rows)[2].tolist())
+        return original_predict(model, batch, rows, batch_size, task)
+
+    monkeypatch.setattr(training, "_predict", record_inputs)
+    original_threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        checkpoint = training.fit_condition(experiment_inputs, tmp_path / "held-out", **options)
+        assert load_json(checkpoint.parent / "selection.json")["stop_reason"] == "max_epochs"
+        scored = training.predict_condition(experiment_inputs, checkpoint, [8, 99], split="test")
+        assert observed == [[1, 0], [0, 1]]
+        assert scored.genre.tolist() == ["B", "A"]
+        assert experiment_inputs.genres.tolist() == [1, 2, 1, 1, 2, 1, 2, 1]
+    finally:
+        torch.set_num_threads(original_threads)

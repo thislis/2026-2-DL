@@ -17,7 +17,7 @@ study = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(study)
 
 
-def fixture_config(root):
+def fixture_config(root, *, groups=("A", "B", "C", "D")):
     dataset = root / "synthetic"
     packed = root / "packed"
     dataset.mkdir()
@@ -26,7 +26,6 @@ def fixture_config(root):
     ids = np.arange(101, 161)
     counts = rng.integers(1, 150, len(ids))
     cutoffs = [10, 20, 30, 40, 60, 80, 100, 120]
-    groups = ["A", "B", "C", "D"]
     frame = pd.DataFrame({"track_id": ids, "split": np.repeat(["training", "validation", "test"], 20),
                           "artist_id": ids, "genre": np.resize(groups, len(ids)), "listens": counts,
                           "log_listens": np.log1p(counts), "stanine_grade": 1 + np.searchsorted(cutoffs, counts, "right")})
@@ -131,5 +130,53 @@ def test_end_to_end_and_completed_run_reuse(tmp_path, monkeypatch):
         assert stamps == {path: (output / path).stat().st_mtime_ns for path in selected}
         with pytest.raises(ValueError, match="--output"):
             study.main([*args, "--seeds", "99"])
+    finally:
+        torch.set_num_threads(previous_threads)
+
+
+def test_level9_prepare_train_report_and_reuse(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("fma_level9_study", ROOT / "scripts/fma_level9_study.py")
+    level9 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(level9)
+    config = fixture_config(tmp_path, groups=("Experimental", "B", "C", "D"))
+    text = config.read_text(encoding="utf-8").replace("epochs = 1", "epochs = 4")
+    config.write_text("seed = 42\n" + text + "\n[training.early_stopping]\npatience = 1\nmin_delta = 100.0\n",
+                      encoding="utf-8")
+    output = tmp_path / "output"
+    args = ["--config", str(config), "--device", "cpu"]
+    level9.main([*args, "--prepare-only"])
+    cohorts = load_json(output / "cohorts/cohorts.json")
+    assert len(cohorts) == 6 and all(c["status"] == "ready" for c in cohorts.values())
+    assert not (output / "seed-42").exists()
+    assert not (output / "study.json").exists()
+    evaluate = level9.evaluate
+
+    def evaluate_after_selection(*args):
+        assert len(load_json(output / "selection.json")["checkpoints"]) == 12
+        return evaluate(*args)
+
+    monkeypatch.setattr(level9, "evaluate", evaluate_after_selection)
+    previous_threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        level9.main(args)
+        costs = pd.read_csv(output / "training-costs.csv")
+        assert len(costs) == 12 and costs.stop_epoch.eq(2).all() and costs.stop_reason.eq("patience").all()
+        selected = load_json(output / "selection.json")["checkpoints"]
+        assert (output / "comparison.html").is_file()
+        test_ids = load_json(output / "cohorts/evaluation-ids.json")["test"]
+        for checkpoint in selected:
+            predictions = pd.read_csv((output / checkpoint).with_name("predictions.csv"))
+            test = predictions.loc[predictions.split.eq("test")]
+            assert test.track_id.tolist() == test_ids
+            assert test.genre.eq("Experimental").sum() == 5
+        for number in range(1, 7):
+            name = f"condition-{number:02d}"
+            directories = [output / "seed-42" / task / name for task in ("stanine", "listens")]
+            assert (directories[0] / "exposure.csv").read_bytes() == (directories[1] / "exposure.csv").read_bytes()
+        artifacts = [path for name in selected for path in (output / name, (output / name).with_name("predictions.csv"))]
+        stamps = [path.stat().st_mtime_ns for path in artifacts]
+        level9.main(args)
+        assert [path.stat().st_mtime_ns for path in artifacts] == stamps
     finally:
         torch.set_num_threads(previous_threads)

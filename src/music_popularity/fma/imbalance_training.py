@@ -1,10 +1,11 @@
-"""Controlled, resumable training for the eight FMA imbalance conditions."""
+"""Controlled, resumable CNN + FT training for FMA cohort comparisons."""
 
 from contextlib import contextmanager
 import hashlib
 import math
 import os
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -125,18 +126,29 @@ def _validate_training(training, architecture, seed, draws_per_epoch):
         raise ValueError("genre_dropout must be a probability")
     if architecture.get("n_features", 148) != 148 or architecture.get("include_genre", True) is not True:
         raise ValueError("The imbalance experiment uses T148 and the primary genre")
+    if "early_stopping" in training:
+        rule = training["early_stopping"]
+        if not isinstance(rule, dict) or set(rule) != {"patience", "min_delta"}:
+            raise ValueError("early_stopping requires patience and min_delta")
+        if type(rule["patience"]) is not int or rule["patience"] < 1:
+            raise ValueError("early_stopping patience must be a positive integer")
+        delta = rule["min_delta"]
+        if type(delta) not in (int, float) or not math.isfinite(delta) or delta < 0:
+            raise ValueError("early_stopping min_delta must be finite and nonnegative")
 
 
 def fit_condition(inputs: ExperimentInputs, directory, *, condition, train_ids, common_validation_ids,
-                  weighted, seed, draws_per_epoch, architecture, training, experiment_hash, task="stanine"):
-    """Fit through the fixed budget, returning the atomically published best checkpoint."""
+                  weighted, seed, draws_per_epoch, architecture, training, experiment_hash, task="stanine",
+                  unknown_unseen_genres=False):
+    """Fit one cohort and publish its lowest-validation-error checkpoint."""
     if task not in {"stanine", "listens"}:
         raise ValueError(f"Unknown imbalance task: {task}")
     _validate_training(training, architecture, seed, draws_per_epoch)
     train = inputs.rows(train_ids, "training")
     validation = inputs.rows(common_validation_ids, "validation")
-    if task == "listens" and len(validation) != inputs.manifest.split.eq("validation").sum():
-        raise ValueError("Listens selection requires the complete original validation split")
+    if task == "listens" or "early_stopping" in training:
+        if len(validation) != inputs.manifest.split.eq("validation").sum():
+            raise ValueError("Checkpoint selection requires the complete original validation split")
     stats, stats_digest = inputs.normalization(train_ids)
     device = inputs.device
     mixed = device.type == "cuda" and torch.cuda.is_bf16_supported()
@@ -153,6 +165,8 @@ def fit_condition(inputs: ExperimentInputs, directory, *, condition, train_ids, 
                     "cpu_threads": torch.get_num_threads() if device.type == "cpu" else None,
                     "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None},
     }
+    if unknown_unseen_genres:
+        config["known_genre_ids"] = np.unique(inputs.genres[train]).tolist()
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     best_path = directory / "best.pt"
@@ -185,7 +199,7 @@ def _fit(inputs, directory, best_path, config, train_ids, train, validation, sta
         {"params": [p for p in model.parameters() if id(p) not in encoder_ids], "lr": params["learning_rate"]},
     ], weight_decay=params["weight_decay"])
 
-    batch = inputs.batches(stats)
+    batch = inputs.batches(stats, known_genre_ids=config.get("known_genre_ids"))
     if task == "listens":
         labels = torch.as_tensor(_log_targets(inputs, train), device=device, dtype=torch.float32)
         targets = _log_targets(inputs, validation)
@@ -226,7 +240,15 @@ def _fit(inputs, directory, best_path, config, train_ids, train, validation, sta
         print(f"{directory.name} · resumed after epoch {len(history)}", flush=True)
 
     batch_size, draws = params["batch_size"], config["draws_per_epoch"]
+    rule = params.get("early_stopping")
+    last_epoch = history[-1] if history else {}
+    reference_error = last_epoch.get("early_stop_reference", float("inf"))
+    epochs_waited = last_epoch.get("epochs_without_improvement", 0)
     for epoch in range(len(history) + 1, params["epochs"] + 1):
+        # This also finalizes a resumed run that already reached its stopping epoch.
+        if rule and epochs_waited >= rule["patience"]:
+            break
+        started = perf_counter()
         model.train()
         total_loss = torch.zeros((), device=device)
         chosen = torch.multinomial(weights, draws, replacement=True, generator=sampler).numpy()
@@ -258,11 +280,21 @@ def _fit(inputs, directory, best_path, config, train_ids, train, validation, sta
             errors = np.abs(predicted[:, 1] - targets)
             error = float(np.mean(np.bincount(val_groups, weights=errors) / val_counts))
         training_error = float(total_loss.item() / draws)
+        if not math.isfinite(error):
+            raise ValueError(f"Nonfinite {task} validation error")
         if not math.isfinite(training_error):
             raise ValueError(f"Nonfinite {task} training loss")
         history.append({"epoch": epoch, train_column: training_error,
                         "draws": draws, "optimizer_steps": (draws + batch_size - 1) // batch_size,
                         config["selection"]: error})
+        if rule:
+            if error < reference_error - rule["min_delta"]:
+                reference_error = error
+                epochs_waited = 0
+            else:
+                epochs_waited += 1
+            history[-1].update(early_stop_reference=reference_error, epochs_without_improvement=epochs_waited,
+                               elapsed_seconds=perf_counter() - started)
         if error < best_error:
             best_epoch, best_error = epoch, error
             best_model = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -278,6 +310,10 @@ def _fit(inputs, directory, best_path, config, train_ids, train, validation, sta
 
     selection = {"epoch": best_epoch, config["selection"]: best_error,
                  "initial_model_sha256": initial_digest, "model_sha256": _model_hash(best_model)}
+    if rule:
+        selection.update(completed_epochs=len(history), optimizer_steps=sum(h["optimizer_steps"] for h in history),
+                         elapsed_seconds=sum(h["elapsed_seconds"] for h in history),
+                         stop_reason="patience" if epochs_waited >= rule["patience"] else "max_epochs")
     write_json(directory / "config.json", config)
     write_json(directory / "selection.json", selection)
     pd.DataFrame(history).to_csv(directory / "history.csv", index=False)
@@ -307,7 +343,8 @@ def predict_condition(inputs: ExperimentInputs, checkpoint, track_ids, *, split)
     with _training_rng(inputs.device):
         model = _make_model(config, inputs.device, task)
         model.load_state_dict(saved["model"])
-        predicted = _predict(model, inputs.batches(stats), rows, config["training"]["batch_size"], task)
+        batch = inputs.batches(stats, known_genre_ids=config.get("known_genre_ids"))
+        predicted = _predict(model, batch, rows, config["training"]["batch_size"], task)
     table = inputs.manifest.iloc[rows][["track_id", "artist_id", "genre", "listens"]].reset_index(drop=True)
     table["grade"] = inputs.grades[rows]
     if task == "listens":
