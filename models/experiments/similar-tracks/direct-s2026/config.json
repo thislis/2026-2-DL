@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "variant": "direct",
+  "dataset": "fma-medium-v1",
+  "dataset_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "seed": 2026,
+  "stat_columns": [],
+  "model": {
+    "architecture": {
+      "kind": "fusion",
+      "include_genre": true,
+      "channels": [
+        32,
+        64,
+        128,
+        128
+      ],
+      "d_token": 64,
+      "n_blocks": 2,
+      "n_heads": 4,
+      "head_dim": 64,
+      "dropout": 0.1
+    },
+    "n_genres": 17
+  },
+  "training": {
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "epochs": 50,
+    "patience": 8,
+    "batch_size": 128
+  },
+  "loss": "fractional_mape_positive_counts",
+  "selection": "validation_mape_fraction",
+  "zero_target_counts": {
+    "training": 0,
+    "validation": 0,
+    "test": 0
+  },
+  "device": "cuda",
+  "genre_dropout": 0.05,
+  "encoder_runs": {
+    "cnn": "fma-full-v1-cnn-s2026",
+    "ft": "fma-full-v1-ft-s2026"
+  },
+  "encoder_sha256": {
+    "cnn": "f4062fc3f5fb0f36884dc8c403b74849c5b0b3344b8027cdd556a794c60efb98",
+    "ft": "bc01111981966d3961e25ba4b47faf8b304a751d8e44c8587de5e0810a890ead"
+  },
+  "preprocessing_sha256": {
+    "preprocess.json": "ba3149b12f10ca6a0e80c69346cdacb22d4a508364aebfbf67818661edc1a0bf",
+    "stats.npz": "82c84b582a220d9ed5ed18a16f566f1b5d78b2b8a392e4cfdef0d2b3985a7a77",
+    "feature_schema.json": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+    "genre_vocab.json": "9d2db82b677574d9b392cfec6a39e14dd62b358ce8a2fd9e87903730c4b51726"
+  },
+  "feature_completion_sha256": "8a9167e6d9c3358d0277022b6fe6737eda27b0369d9cb700c7f6bab25ceb237d"
+}

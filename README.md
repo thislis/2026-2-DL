@@ -12,6 +12,7 @@
 | `pyproject.toml`, `uv.lock` | 패키지 정의와 의존성 버전 |
 | `data/raw/`, `data/processed/<dataset-id>/` | 원본 데이터와 데이터셋별 전처리 결과 |
 | `runs/<run-id>/` | 실험별 모델과 평가 결과 |
+| [models/](models/README.md) | GitHub 공유용 실험별 대표 가중치, 선정 시드와 입력 설정 |
 | [models/fma/fusion-s42/](models/fma/fusion-s42/) | FMA 누적 재생 수 회귀 모델 |
 | [models/fma/stanine-s42-audio/](models/fma/stanine-s42-audio/) | FMA 9등급 예측 GUI의 기본 모델과 추론·설명에 필요한 파일 |
 | `docs/<버전>/` | 해당 버전의 구현 계획, 실행 가이드, 모델 설명 |

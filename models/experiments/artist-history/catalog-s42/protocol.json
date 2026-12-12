@@ -1,0 +1,30 @@
+{
+  "catalog_sha256": "b025dc407ed663c10a0e3fd03b7b98154674bab043dff3ed8883f255010f7147",
+  "albums_sha256": "39f2eb5ba6e5a829c33bffaa69854e39f4a20f950e94362d7e76b728f8ba5fbf",
+  "manifest_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "schema_sha256": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+  "snapshots_sha256": null,
+  "cutoff": "strict UTC day before both FMA registration and album release",
+  "history_columns": [
+    "prior_tracks",
+    "prior_listens"
+  ],
+  "external_snapshot_rows": 0,
+  "target": "log1p(track.listens)",
+  "config": {
+    "kind": "lightgbm",
+    "num_leaves": 15,
+    "min_child_samples": 50,
+    "n_estimators": 1000,
+    "learning_rate": 0.05,
+    "n_jobs": 4
+  },
+  "patience": 50,
+  "genre_dropout": 0.05,
+  "selection_split": "validation",
+  "seeds": [
+    42,
+    2026,
+    3407
+  ]
+}

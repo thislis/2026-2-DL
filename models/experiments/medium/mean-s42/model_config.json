@@ -1,0 +1,6 @@
+{
+  "kind": "mean",
+  "include_genre": false,
+  "n_features": 148,
+  "n_genres": 17
+}

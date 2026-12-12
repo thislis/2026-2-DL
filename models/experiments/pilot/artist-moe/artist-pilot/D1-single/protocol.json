@@ -1,0 +1,62 @@
+{
+  "config": {
+    "dataset": "data/processed/normalized-v2.5",
+    "packed_dir": "runs/fma-stanine-resplit-v2/mel-cache",
+    "seed": 42,
+    "steps": 100,
+    "batch_size": 32,
+    "eval_every": 70,
+    "large_fraction": 0.3,
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "gate_weight": 0.2,
+    "expert_weight": 0.2,
+    "tweedie_power": 1.5,
+    "augment": false,
+    "history_mode": "counts",
+    "objective": "log_mse",
+    "history": "runs\\fma-artist-moe\\pilot-history-s42\\artist-features.parquet",
+    "schedule": "D1",
+    "head": "single"
+  },
+  "condition": "D1-single-counts-log_mse",
+  "phases": [
+    [
+      "Medium",
+      100
+    ]
+  ],
+  "checkpoints": [
+    100
+  ],
+  "model_args": {
+    "n_genres": 17,
+    "head": "single",
+    "history_dim": 1
+  },
+  "history_stats": {
+    "mode": "counts",
+    "names": [
+      "prior_track_count"
+    ],
+    "center": [
+      2.6199178629722337
+    ],
+    "scale": [
+      1.1539389798901627
+    ],
+    "seen": [
+      true
+    ]
+  },
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "dataset_sha256": "f9b7b1e529821602bac85e9c67e64f4356c13dd03975d6515d035b4e7a8480c1",
+  "names_sha256": "7cf889d69896f8779582b4bad0b51833a3c388c96a4bf718b504a1a4a9e51d4f",
+  "manifest_sha256": "7625e2f50f8aea8a80ba3ec9434f20e4c8029c324beeef6c766762de74be40eb",
+  "history_sha256": "20a71609ae774416d3d44230d6de1358505264ca8e54ad3442e24e1a1dd73124",
+  "selection": "minimum unweighted validation Medium MAE, earliest tie",
+  "best_step": 100,
+  "elapsed_seconds": 33.51600000000326,
+  "best_medium_mae": 1047.5038505926452
+}

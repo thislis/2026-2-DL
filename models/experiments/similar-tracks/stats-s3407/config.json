@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "variant": "stats",
+  "dataset": "fma-medium-v1",
+  "dataset_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "seed": 3407,
+  "stat_columns": [
+    "trimmed_mean",
+    "p90",
+    "n_neighbors"
+  ],
+  "model": {
+    "embedding_dim": 0,
+    "hidden_dim": 64,
+    "dropout": 0.1,
+    "normalization": {
+      "log_mean": [
+        7.230080143647698,
+        8.205470708310875,
+        3.930603525122992
+      ],
+      "log_scale": [
+        0.5218610756298612,
+        0.6363520445034616,
+        0.04419408640644262
+      ]
+    }
+  },
+  "training": {
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "epochs": 50,
+    "patience": 8,
+    "batch_size": 128
+  },
+  "loss": "fractional_mape_positive_counts",
+  "selection": "validation_mape_fraction",
+  "zero_target_counts": {
+    "training": 0,
+    "validation": 0,
+    "test": 0
+  },
+  "device": "cuda",
+  "reference_protocol_hash": "0d62c49044c68b0ec2c22066d932da4386842fa871110e7fa35c3ff043d73f58",
+  "neighbor_features_sha256": "eb2fb977ce09679e0c03e5c182d54b7813fe913e138147f5a47a0b38f4c63bc8"
+}

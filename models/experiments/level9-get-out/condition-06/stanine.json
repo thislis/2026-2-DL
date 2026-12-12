@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "experiment_sha256": "a179c056fa82f4d07d7cd6907e2d5c94e77a4f44a82c55a798fc983c8ba75a41",
+  "condition": "6",
+  "task": "stanine",
+  "source_hashes": {
+    "manifest": "b01b615e7db7c376fe7562fb3eea055bc9716b73b83084b5da0bea915bd50f14",
+    "features": "a60415ec25c8f73b3b0d57561aedefd5de6acae04ecc7b6cb146b271f5251da1",
+    "labels": "dc1ee193ed5631643d91569f97e3df91ed7e79c19cd271d7e31a1138cba78d8b"
+  },
+  "train_ids_sha256": "8d3bd436fe84a7f071a634d7a152e331a841cf86527e4ddaec234efe780f5fe4",
+  "common_validation_ids_sha256": "fe65dad6271800b49dd1a51fe3418bb5c15c915b46bd5f5930a2bde0e93ce7f2",
+  "normalization_sha256": "235a26aa6bf4d1ffa1b1dd0690adc3e4e331f99ba287b94e0f40a4b67b4d799f",
+  "seed": 42,
+  "weighted_sampling": false,
+  "draws_per_epoch": 29560,
+  "training": {
+    "epochs": 50,
+    "batch_size": 16,
+    "learning_rate": 0.0005,
+    "encoder_learning_rate": 5e-05,
+    "genre_dropout": 0.05,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "early_stopping": {
+      "patience": 7,
+      "min_delta": 0.001
+    }
+  },
+  "architecture": {
+    "channels": [
+      32,
+      64,
+      128,
+      128
+    ],
+    "d_token": 64,
+    "n_blocks": 2,
+    "n_heads": 4,
+    "head_dim": 64,
+    "dropout": 0.1,
+    "include_genre": true
+  },
+  "n_genres": 17,
+  "optimizer": "AdamW",
+  "loss": "ordinal_bce",
+  "selection": "validation_macro_genre_mae",
+  "runtime": {
+    "torch": "2.14.1+cu130",
+    "numpy": "1.26.4",
+    "device": "cuda",
+    "train_precision": "bfloat16-mixed",
+    "cpu_threads": null,
+    "gpu": "NVIDIA GeForce RTX 4060 Ti"
+  },
+  "known_genre_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ]
+}

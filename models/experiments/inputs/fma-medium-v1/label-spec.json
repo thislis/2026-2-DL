@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "cutoffs": [
+    380,
+    442,
+    571,
+    838,
+    1378,
+    2458,
+    4695,
+    9272
+  ],
+  "z_cutoffs": [
+    -1.75,
+    -1.25,
+    -0.75,
+    -0.25,
+    0.25,
+    0.75,
+    1.25,
+    1.75
+  ],
+  "n_training": 18002,
+  "training_tracks_sha256": "5eea69116ba105f59cc99118206e5ed7d02c2c99720d8cd57d0449f04f543302",
+  "dataset_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "equal_at_cutoff": "upper",
+  "method": "midrank_rankit_stanine"
+}

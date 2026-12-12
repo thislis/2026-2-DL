@@ -1,0 +1,35 @@
+{
+  "kind": "blend",
+  "ft_run": "fma-full-v1-ft-s2026",
+  "cnn_run": "fma-full-v1-cnn-s2026",
+  "weight_ft": 0.1,
+  "n_genres": 17,
+  "n_features": 148,
+  "include_genre": true,
+  "components": {
+    "cnn": {
+      "kind": "cnn",
+      "include_genre": true,
+      "channels": [
+        32,
+        64,
+        128,
+        128
+      ],
+      "dropout": 0.1,
+      "genre_embedding_dim": 16,
+      "n_features": 148,
+      "n_genres": 17
+    },
+    "ft": {
+      "kind": "ft",
+      "include_genre": true,
+      "d_token": 64,
+      "n_blocks": 2,
+      "n_heads": 4,
+      "dropout": 0.2,
+      "n_features": 148,
+      "n_genres": 17
+    }
+  }
+}

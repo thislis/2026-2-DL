@@ -1,0 +1,58 @@
+{
+  "config": {
+    "dataset": "data/processed/normalized-v2.5",
+    "packed_dir": "runs/fma-stanine-resplit-v2/mel-cache",
+    "seed": 42,
+    "steps": 100,
+    "batch_size": 32,
+    "eval_every": 70,
+    "large_fraction": 0.3,
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "gate_weight": 0.2,
+    "expert_weight": 0.2,
+    "tweedie_power": 1.5,
+    "augment": false,
+    "history_mode": "none",
+    "objective": "log_mse",
+    "history": null,
+    "schedule": "D2",
+    "head": "single"
+  },
+  "condition": "D2-single-none-log_mse",
+  "phases": [
+    [
+      "Large",
+      30
+    ],
+    [
+      "Medium",
+      70
+    ]
+  ],
+  "checkpoints": [
+    100
+  ],
+  "model_args": {
+    "n_genres": 17,
+    "head": "single",
+    "history_dim": 0
+  },
+  "history_stats": {
+    "mode": "none",
+    "names": [],
+    "center": [],
+    "scale": [],
+    "seen": []
+  },
+  "device": "cuda",
+  "torch": "2.14.1+cu130",
+  "dataset_sha256": "f9b7b1e529821602bac85e9c67e64f4356c13dd03975d6515d035b4e7a8480c1",
+  "names_sha256": "7cf889d69896f8779582b4bad0b51833a3c388c96a4bf718b504a1a4a9e51d4f",
+  "manifest_sha256": "7625e2f50f8aea8a80ba3ec9434f20e4c8029c324beeef6c766762de74be40eb",
+  "history_sha256": null,
+  "selection": "minimum unweighted validation Medium MAE, earliest tie",
+  "best_step": 100,
+  "elapsed_seconds": 32.28100000000268,
+  "best_medium_mae": 1021.8035944184666
+}

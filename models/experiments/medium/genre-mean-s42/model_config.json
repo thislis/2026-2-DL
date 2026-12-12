@@ -1,0 +1,7 @@
+{
+  "kind": "genre-mean",
+  "include_genre": true,
+  "shrinkage": 20.0,
+  "n_features": 148,
+  "n_genres": 17
+}

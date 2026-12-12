@@ -1,0 +1,39 @@
+{
+  "dataset": "fma-medium-v1",
+  "dataset_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "architecture": {
+    "kind": "fusion",
+    "include_genre": true,
+    "channels": [
+      32,
+      64,
+      128,
+      128
+    ],
+    "d_token": 64,
+    "n_blocks": 2,
+    "n_heads": 4,
+    "head_dim": 64,
+    "dropout": 0.1
+  },
+  "training": {
+    "epochs": 50,
+    "patience": 8,
+    "batch_size": 128,
+    "learning_rate": 0.0005,
+    "encoder_learning_rate": 5e-05,
+    "freeze_epochs": 2,
+    "weight_decay": 0.0001,
+    "genre_dropout": 0.05,
+    "background_size": 200,
+    "gradient_clip": 1.0
+  },
+  "encoders": {
+    "cnn": "f4062fc3f5fb0f36884dc8c403b74849c5b0b3344b8027cdd556a794c60efb98",
+    "ft": "bc01111981966d3961e25ba4b47faf8b304a751d8e44c8587de5e0810a890ead"
+  },
+  "seed": 2026,
+  "loss": "log_mse",
+  "selection": "validation_wape_pct",
+  "device": "cuda"
+}

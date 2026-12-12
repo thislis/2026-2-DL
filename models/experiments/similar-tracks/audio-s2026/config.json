@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "variant": "audio",
+  "dataset": "fma-medium-v1",
+  "dataset_sha256": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+  "seed": 2026,
+  "stat_columns": [
+    "trimmed_mean",
+    "p90",
+    "n_neighbors"
+  ],
+  "model": {
+    "embedding_dim": 192,
+    "hidden_dim": 64,
+    "dropout": 0.1,
+    "normalization": {
+      "log_mean": [
+        7.230080143647698,
+        8.205470708310875,
+        3.930603525122992
+      ],
+      "log_scale": [
+        0.5218610756298612,
+        0.6363520445034616,
+        0.04419408640644262
+      ]
+    }
+  },
+  "training": {
+    "learning_rate": 0.0005,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "epochs": 50,
+    "patience": 8,
+    "batch_size": 128
+  },
+  "loss": "fractional_mape_positive_counts",
+  "selection": "validation_mape_fraction",
+  "zero_target_counts": {
+    "training": 0,
+    "validation": 0,
+    "test": 0
+  },
+  "device": "cuda",
+  "reference_protocol_hash": "0d62c49044c68b0ec2c22066d932da4386842fa871110e7fa35c3ff043d73f58",
+  "neighbor_features_sha256": "eb2fb977ce09679e0c03e5c182d54b7813fe913e138147f5a47a0b38f4c63bc8",
+  "genre_dropout": 0.05,
+  "encoder_runs": {
+    "cnn": "fma-full-v1-cnn-s2026",
+    "ft": "fma-full-v1-ft-s2026"
+  },
+  "encoder_sha256": {
+    "cnn": "f4062fc3f5fb0f36884dc8c403b74849c5b0b3344b8027cdd556a794c60efb98",
+    "ft": "bc01111981966d3961e25ba4b47faf8b304a751d8e44c8587de5e0810a890ead"
+  },
+  "preprocessing_sha256": {
+    "preprocess.json": "ba3149b12f10ca6a0e80c69346cdacb22d4a508364aebfbf67818661edc1a0bf",
+    "stats.npz": "82c84b582a220d9ed5ed18a16f566f1b5d78b2b8a392e4cfdef0d2b3985a7a77",
+    "feature_schema.json": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+    "genre_vocab.json": "9d2db82b677574d9b392cfec6a39e14dd62b358ce8a2fd9e87903730c4b51726"
+  },
+  "feature_completion_sha256": "8a9167e6d9c3358d0277022b6fe6737eda27b0369d9cb700c7f6bab25ceb237d"
+}

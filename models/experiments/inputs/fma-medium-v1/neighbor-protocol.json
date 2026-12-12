@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "version": 1,
+    "reference_split": "training",
+    "known_reference_artist_only": true,
+    "exclude_query_track_and_artist": true,
+    "features": "train-standardized T148",
+    "distance": "squared Euclidean; ascending track_id breaks ties",
+    "genre": "same if eligible, else all; unknown queries use all",
+    "k": 50,
+    "trim_fraction_per_tail": 0.1,
+    "trim_rounding": "floor",
+    "p90": "linear, before trimming"
+  },
+  "input_hashes": {
+    "manifest.parquet": "6744bab27321420f20c0fdcb45170fa7309be18f5d30bde2901d17ce0fad372c",
+    "acoustic.parquet": "d69f8df597b1efa06425f18aa46287f0c8e4222d8a0d790bcfa8c4cd89ecf2c6",
+    "feature_schema.json": "418bb96916912cc2077d9cf9b6cd79144adb8635d3ff1ac259c93d7e5b9a73b6",
+    "stats.npz": "82c84b582a220d9ed5ed18a16f566f1b5d78b2b8a392e4cfdef0d2b3985a7a77",
+    "genre_vocab.json": "9d2db82b677574d9b392cfec6a39e14dd62b358ce8a2fd9e87903730c4b51726"
+  },
+  "protocol_hash": "0d62c49044c68b0ec2c22066d932da4386842fa871110e7fa35c3ff043d73f58",
+  "feature_hash": "eb2fb977ce09679e0c03e5c182d54b7813fe913e138147f5a47a0b38f4c63bc8",
+  "n_queries": 22433,
+  "n_training_references": 18002,
+  "n_fallback": 0,
+  "min_neighbors": 7,
+  "max_neighbors": 50
+}

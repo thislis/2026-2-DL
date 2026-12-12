@@ -1,0 +1,17 @@
+{
+  "kind": "fusion",
+  "d_token": 8,
+  "n_blocks": 1,
+  "n_heads": 2,
+  "channels": [
+    2,
+    4,
+    4,
+    4
+  ],
+  "head_dim": 8,
+  "dropout": 0.0,
+  "include_genre": true,
+  "n_features": 148,
+  "n_genres": 3
+}

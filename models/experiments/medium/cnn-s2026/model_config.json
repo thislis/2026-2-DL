@@ -1,0 +1,14 @@
+{
+  "kind": "cnn",
+  "include_genre": true,
+  "channels": [
+    32,
+    64,
+    128,
+    128
+  ],
+  "dropout": 0.1,
+  "genre_embedding_dim": 16,
+  "n_features": 148,
+  "n_genres": 17
+}
